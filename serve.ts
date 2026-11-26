@@ -27,6 +27,12 @@ const types = {
 const server = createServer(async (req, res) => {
   try {
     let path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    // A tiny health check for the play-test scripts.
+    if (path === '/__health') {
+      res.writeHead(200, { 'content-type': 'text/plain' });
+      res.end('ok');
+      return;
+    }
     if (path === '/') path = '/index.html';
     const file = join(root, path);
     if (!file.startsWith(root)) {

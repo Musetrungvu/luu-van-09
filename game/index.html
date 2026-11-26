@@ -10,8 +10,9 @@
 <body data-cam="chase">
 <canvas id="game"></canvas>
 
-<!-- HUD: top band (system, area, mission), top corners (alt/speed/heading),
-     centre waypoint, bottom dashboard panel. -->
+<!-- HUD v2: glass chips with a clear hierarchy, a compass tape, a
+     mission-progress strip, and a compact cockpit console that sits
+     fully inside the viewport (never cropped at the bottom edge). -->
 <div id="hud">
   <div id="hud-top">
     <div id="hud-left">
@@ -22,6 +23,11 @@
     <div id="hud-centre">
       <div id="hud-waypoint">WAYPOINT 1/5 — NAV RING</div>
       <div id="hud-dist">— m</div>
+      <canvas id="hud-compass" width="360" height="34"></canvas>
+      <div id="hud-progress">
+        <div id="hud-progress-rings"></div>
+        <div id="hud-progress-beacons"></div>
+      </div>
     </div>
     <div id="hud-right">
       <div class="hud-stat"><span class="hud-stat-label">ALTITUDE</span><span class="hud-stat-value" id="hud-alt">0 m</span></div>
@@ -38,35 +44,40 @@
   <div id="hud-warn"></div>
   <div id="hud-msg"></div>
 
-  <!-- Bottom dashboard: five round gauges, engine lights, radar, nav lights. -->
+  <!-- Bottom console: five dials with drawn faces, a horizon, engine
+       and nav lights, a gear/landing indicator, and the radar. -->
   <div id="dashboard">
+    <div id="dash-shield"></div>
     <div id="dash-gauges">
       <div class="dash-gauge">
-        <div class="dial"><div class="needle" id="gauge-engine"></div><div class="dial-centre"></div></div>
+        <div class="dial"><canvas class="dial-face" id="face-engine" width="116" height="116"></canvas><div class="needle" id="gauge-engine"></div><div class="dial-centre"></div></div>
         <div class="dial-label">ENGINE</div>
       </div>
       <div class="dash-gauge">
-        <div class="dial"><div class="needle" id="gauge-alt"></div><div class="dial-centre"></div></div>
+        <div class="dial"><canvas class="dial-face" id="face-alt" width="116" height="116"></canvas><div class="needle" id="gauge-alt"></div><div class="dial-centre"></div></div>
         <div class="dial-label">ALT</div>
       </div>
       <div class="dash-gauge">
-        <div class="dial"><div class="needle" id="gauge-nav"></div><div class="dial-centre"></div></div>
+        <div class="dial"><canvas class="dial-face" id="face-nav" width="116" height="116"></canvas><div class="needle" id="gauge-nav"></div><div class="dial-centre"></div></div>
         <div class="dial-label">NAV</div>
       </div>
       <div class="dash-gauge">
-        <div class="dial"><div class="needle" id="gauge-fuel"></div><div class="dial-centre"></div></div>
+        <div class="dial"><canvas class="dial-face" id="face-fuel" width="116" height="116"></canvas><div class="needle" id="gauge-fuel"></div><div class="dial-centre"></div></div>
         <div class="dial-label">FUEL</div>
       </div>
       <div class="dash-gauge">
-        <div class="dial"><div class="needle" id="gauge-radio"></div><div class="dial-centre"></div></div>
+        <div class="dial"><canvas class="dial-face" id="face-radio" width="116" height="116"></canvas><div class="needle" id="gauge-radio"></div><div class="dial-centre"></div></div>
         <div class="dial-label">RADIO</div>
       </div>
     </div>
     <div id="dash-mid">
-      <div id="eng-lights"><span class="eng-dot"></span><span class="eng-dot"></span><span class="eng-dot"></span><span class="eng-dot"></span><span class="eng-dot"></span></div>
       <div id="hud-horizon-wrap"><div id="hud-horizon"></div><div id="hud-needle">▲</div></div>
-      <div id="nav-lights"><span class="nav-dot"></span><span class="nav-dot"></span><span class="nav-dot"></span></div>
       <div id="dash-vspeed">V/S <span id="hud-vspeed">+0.0 m/s</span></div>
+      <div id="dash-lights">
+        <div class="light-row"><span class="light-label">ENG</span><span id="eng-lights"><span class="eng-dot"></span><span class="eng-dot"></span><span class="eng-dot"></span><span class="eng-dot"></span><span class="eng-dot"></span></span></div>
+        <div class="light-row"><span class="light-label">NAV</span><span id="nav-lights"><span class="nav-dot"></span><span class="nav-dot"></span><span class="nav-dot"></span></span></div>
+        <div class="light-row"><span class="light-label">GEAR</span><span class="status-lamp" id="gear-light">DOWN</span><span class="light-label">LAND</span><span class="status-lamp" id="land-light">—</span></div>
+      </div>
     </div>
     <div id="dash-radar">
       <canvas id="hud-radar" width="140" height="140"></canvas>
@@ -78,6 +89,7 @@
 <!-- Cockpit frame: shown only in cockpit camera mode -->
 <div id="cockpit">
   <div id="cockpit-frame"></div>
+  <div id="cockpit-glareshield"></div>
 </div>
 
 <!-- Title screen: the world is live behind it (no flat full-screen menu). -->

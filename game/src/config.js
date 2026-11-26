@@ -1,7 +1,11 @@
-// LUU VAN 09: THE LAST SKYWAY - tuning, palette and missions.
+// LUU VAN 09: THE LAST SKYWAY - tuning, palette and missions (v2 art direction).
 // One clear job: every number the game balances on lives here.
-// Palette (from the brief): ivory fuselage, dark teal wings, cyan HUD
-// and checkpoints, amber sun/engine/warnings, pale blue-grey mist.
+// v2 art direction: warm morning sun from the east so the chase camera
+// (a 3/4 rear view from the plane's right side) sees the sunlit side of
+// the LV-09. Sky is a deep teal-blue zenith fading to a warm peach
+// horizon near the sun; mist is pale blue-grey. Teal/cyan/amber are
+// used on purpose: cyan for HUD and guidance, amber for sun and
+// warnings, teal for the wings and the console.
 
 export const CFG = {
   // World scale (metres)
@@ -34,36 +38,51 @@ export const CFG = {
   landingPerfect: 500,
   landingGood: 250,
   timeBonusPerSec: 10,
-  // Camera
-  chaseDistance: 14,
-  chaseHeight: 2.4,
-  wideDistance: 26,
-  wideHeight: 8,
-  // Colours (brief palette)
-  skyTop: 0x7fb2d9,
-  skyMid: 0xa8c8e0,
-  skyHorizon: 0xf6c98a,
-  sunColor: 0xffd166,
-  mistColor: 0xc7d3dd,
-  rockColor: 0x8a7f72,
-  rockDark: 0x6b5f55,
-  grassColor: 0x6fae5e,
+  // Camera (v2): pulled back, 3/4 rear view, plane ~15-22% of height.
+  // The lateral offset puts the camera on the plane's right side so
+  // the fuselage reads as a body with its LV-09 markings, not a circle.
+  chaseDistance: 23,
+  chaseHeight: 5.6,
+  chaseSide: 12, // metres to the right of the tail line
+  chaseLookAhead: 26,
+  wideDistance: 32,
+  wideHeight: 9,
+  camFov: 58,
+  camBankTilt: 0.25, // how much the camera rolls with the plane
+  // Colours (v2 art direction)
+  skyTop: 0x2e6ea6, // deep teal-blue zenith
+  skyMid: 0x7fb6d6, // pale cyan middle
+  skyHorizon: 0xf7d9a8, // warm peach horizon
+  skySunGlow: 0xffb45e, // warm glow around the sun
+  sunColor: 0xffe9b8, // pale gold sun disc
+  mistColor: 0xd3dde4, // pale blue-grey mist / fog
+  rockColor: 0x9a8d7c, // limestone grey-brown, warm in the sun
+  rockDark: 0x6e6258,
+  rockSun: 0xc2a67e, // sunlit limestone
+  grassColor: 0x5f9e52, // valley meadow green
+  meadowColor: 0x7fb069,
   fieldGold: 0xd9b36a,
-  riverColor: 0x3fa7c4,
-  fuselage: 0xf5efe0, // ivory white
-  wingTeal: 0x0f5257, // dark teal
+  fieldGreen: 0x4e8a4a,
+  sandColor: 0xdcc9a0,
+  riverColor: 0x35a8c8, // turquoise river
+  riverShallow: 0x8fd8c8,
+  fuselage: 0xf7f1e2, // ivory white
+  wingTeal: 0x1a7580, // dark teal (light enough to read in shadow)
+  wingTealLight: 0x228a97,
   trimCyan: 0x22d3ee, // cyan trim / nav lights
   amber: 0xffb300, // amber sun / engine / warnings
-  glassColor: 0x14343d, // dark blue-green cockpit glass
+  glassColor: 0x0f2f3d, // dark blue cockpit glass
   ringColor: 0x22d3ee,
   beaconAmber: 0xffb300,
   beaconCyan: 0x22d3ee,
-  runwayColor: 0x3a4550,
+  runwayColor: 0x4a5560,
 };
 
 // The five missions. Mission 01 is the tutorial (morning valley,
 // CLEAR weather, easy). Later missions change weather, wind and the
-// course. The engine runs them all from the same loop.
+// course. The engine runs them all from the same loop. The sun sits
+// in the east (positive X, ahead-right of a northbound plane) so the
+// chase camera sees the lit side of the aircraft.
 export const MISSIONS = [
   {
     id: 'first-light',
@@ -75,7 +94,7 @@ export const MISSIONS = [
     wind: 0,
     rings: 5,
     timeLimit: 240,
-    sun: { x: -900, y: 520, z: -1100, color: 0xffe0b2, intensity: 2.0 },
+    sun: { x: 1500, y: 620, z: -500, color: 0xffe3b0, intensity: 2.4 },
   },
   {
     id: 'wind-pass',
@@ -87,7 +106,7 @@ export const MISSIONS = [
     wind: 6,
     rings: 6,
     timeLimit: 240,
-    sun: { x: -800, y: 640, z: -1000, color: 0xffe8c0, intensity: 2.1 },
+    sun: { x: 1400, y: 700, z: -700, color: 0xffe8c0, intensity: 2.5 },
   },
   {
     id: 'cloud-signal',
@@ -99,7 +118,7 @@ export const MISSIONS = [
     wind: 2,
     rings: 6,
     timeLimit: 260,
-    sun: { x: -700, y: 480, z: -900, color: 0xf6d9a0, intensity: 1.6 },
+    sun: { x: 1300, y: 540, z: -600, color: 0xf6d9a0, intensity: 1.9 },
   },
   {
     id: 'last-beacon',
@@ -111,7 +130,7 @@ export const MISSIONS = [
     wind: 4,
     rings: 7,
     timeLimit: 280,
-    sun: { x: -900, y: 420, z: -1000, color: 0xf2c184, intensity: 1.7 },
+    sun: { x: 1500, y: 480, z: -800, color: 0xf2c184, intensity: 2.0 },
   },
   {
     id: 'homeward',
@@ -123,7 +142,7 @@ export const MISSIONS = [
     wind: 1,
     rings: 5,
     timeLimit: 260,
-    sun: { x: -1400, y: 220, z: -1600, color: 0xff9e57, intensity: 2.2 },
+    sun: { x: 1600, y: 260, z: -1400, color: 0xff9e57, intensity: 2.4 },
   },
 ];
 

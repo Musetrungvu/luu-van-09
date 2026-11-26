@@ -126,6 +126,30 @@ export function createAudio() {
     o.stop(ctx.currentTime + dur);
   }
 
+  // A wind whoosh: a short burst of filtered noise that sweeps up,
+  // the sound of the plane punching through a ring.
+  function whoosh() {
+    if (!ctx || muted) return;
+    const len = Math.floor(ctx.sampleRate * 0.45);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.Q.value = 1.1;
+    band.frequency.setValueAtTime(500, ctx.currentTime);
+    band.frequency.exponentialRampToValueAtTime(2400, ctx.currentTime + 0.4);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.3 * volume, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+    src.connect(band);
+    band.connect(g);
+    g.connect(ctx.destination);
+    src.start();
+  }
+
   return {
     ensure,
     update(throttle, speed, stalled) {
@@ -147,8 +171,9 @@ export function createAudio() {
         warnTimer = 0;
       }
     },
-    // Short radio beep at a checkpoint.
+    // Short radio beep at a checkpoint, over a wind whoosh.
     ring() {
+      whoosh();
       blip(880, 0.18);
       setTimeout(() => blip(1318, 0.25), 90);
     },

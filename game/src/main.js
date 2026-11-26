@@ -30,7 +30,14 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 6000);
+const camera = new THREE.PerspectiveCamera(CFG.camFov, window.innerWidth / window.innerHeight, 0.5, 7000);
+
+// A warm fill light that rides with the camera: it lifts the rear
+// and the right flank of the LV-09, so the plane never reads as a
+// dark silhouette from the chase view, whatever the sun does.
+const fillLight = new THREE.DirectionalLight(0xfff2dd, 0.95);
+scene.add(fillLight);
+scene.add(fillLight.target);
 
 // --- Persistence (unlocked missions) -------------------------------------------
 let unlocked = 1;
@@ -103,11 +110,13 @@ function updateCamera(dt, t) {
     camera.lookAt(camLook);
     camera.rotation.z += planeState.roll * 0.3;
   } else {
-    // Chase / Wide: behind and above the plane, eased so it never fights.
-    // A slight lateral offset gives a three-quarter rear view, so the
-    // fuselage reads as a body rather than a circle end-on.
+    // Chase / Wide (v2): pulled back and offset to the plane's right,
+    // a 3/4 rear view. The fuselage reads as a body with its LV-09
+    // markings, the wing spans the frame, and the ring or runway ahead
+    // stays in view. Slower easing gives the camera real inertia.
     const dist = camMode === 'wide' ? CFG.wideDistance : CFG.chaseDistance;
     const height = camMode === 'wide' ? CFG.wideHeight : CFG.chaseHeight;
+    const side = camMode === 'wide' ? CFG.chaseSide * 1.4 : CFG.chaseSide;
     // Pull back a little more at high speed.
     const speedPull = (planeState.speed / CFG.maxSpeed) * 3;
     const back = new THREE.Vector3().copy(fwd).multiplyScalar(-(dist + speedPull));
@@ -120,18 +129,24 @@ function updateCamera(dt, t) {
     const desired = new THREE.Vector3()
       .copy(p)
       .add(back.multiplyScalar(lift * landingClose))
+      .addScaledVector(right, side)
       .add(orbit)
       .addScaledVector(up, height + input.state.lookY * 4)
       .add(shake);
     // Keep the camera out of the terrain.
     const minY = terrainHeight(desired.x, desired.z) + 3;
     if (desired.y < minY) desired.y = minY;
-    camera.position.lerp(desired, Math.min(1, 6 * dt));
-    camTarget.copy(p).addScaledVector(fwd, 24);
-    camLook.lerp(camTarget, Math.min(1, 10 * dt));
+    camera.position.lerp(desired, Math.min(1, 5 * dt));
+    camTarget.copy(p).addScaledVector(fwd, CFG.chaseLookAhead);
+    camLook.lerp(camTarget, Math.min(1, 9 * dt));
     camera.lookAt(camLook);
-    camera.rotation.z += planeState.roll * 0.22;
+    camera.rotation.z += planeState.roll * CFG.camBankTilt;
   }
+
+  // The fill light rides just behind and above the camera, aimed at
+  // the plane, so the chase view is always readable.
+  fillLight.position.copy(camera.position).add(new THREE.Vector3(0, 14, 0));
+  fillLight.target.position.copy(p);
 }
 
 // --- Plane mesh pose --------------------------------------------------------------
@@ -162,8 +177,8 @@ function applyWeather() {
     scene.fog = new THREE.Fog(0x8a97a3, 120, 1000);
     renderer.toneMappingExposure = 0.9;
   } else {
-    scene.fog = new THREE.Fog(0xc7d3dd, 320, 2400);
-    renderer.toneMappingExposure = 1.12;
+    scene.fog = new THREE.Fog(CFG.mistColor, 380, 2600);
+    renderer.toneMappingExposure = 1.08;
   }
 }
 applyWeather();
@@ -233,7 +248,8 @@ function selectMission(i) {
   missionDef = MISSIONS[i];
   course = missionCourse(i);
   // Rebuild the rings for the new course and re-apply the weather.
-  world.rings = rebuildCourse(scene, world.rings, course);
+  // Reuse the world's glow texture so the new rings match the old ones.
+  world.rings = rebuildCourse(scene, world.rings, course, world.glowTex);
   applyWeather();
   mission.index = i;
   mission.def = missionDef;

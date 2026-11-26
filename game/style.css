@@ -1,4 +1,4 @@
-/* LUU VAN 09: THE LAST SKYWAY - HUD, dashboard and title styling. */
+/* LUU VAN 09: THE LAST SKYWAY - HUD, console and title styling (v2). */
 /* The cute rounded font is bundled with the game (offline). */
 @font-face {
   font-family: 'Baloo 2';
@@ -14,7 +14,7 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #1a2a3a;
+  background: #16324a;
   font-family: 'Baloo 2', 'Comic Sans MS', sans-serif;
 }
 
@@ -27,12 +27,13 @@ html, body {
 }
 
 /* --- HUD ---------------------------------------------------------------- */
+/* Glass chips: a thin cyan hairline, a soft dark fill, clear hierarchy,
+   almost no text shadow - the aviation-interface look. */
 #hud {
   position: fixed;
   inset: 0;
   pointer-events: none;
   color: #fff6e5;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
   z-index: 5;
 }
 
@@ -44,63 +45,141 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 12px 18px;
+  padding: 12px 16px;
 }
 
-#hud-left { text-align: left; }
+#hud-left {
+  background: rgba(8, 28, 36, 0.55);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 14px;
+  padding: 8px 14px 9px;
+  text-align: left;
+}
 
 #hud-system {
-  font-size: 15px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 3px;
   color: #22d3ee;
 }
 
 #hud-area {
-  font-size: 24px;
+  font-size: 23px;
   font-weight: 800;
   color: #ffffff;
   line-height: 1.1;
 }
 
 #hud-mission {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1px;
   color: #ffd166;
 }
 
-#hud-centre { text-align: center; }
+#hud-centre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: rgba(8, 28, 36, 0.55);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 14px;
+  padding: 8px 16px 9px;
+  text-align: center;
+}
 
 #hud-waypoint {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
   letter-spacing: 1px;
   color: #bfefff;
 }
 
 #hud-dist {
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
   color: #ffffff;
+  line-height: 1;
 }
+
+#hud-compass {
+  display: block;
+  width: 360px;
+  height: 34px;
+  margin-top: 2px;
+}
+
+#hud-progress {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+#hud-progress-rings, #hud-progress-beacons {
+  display: flex;
+  gap: 5px;
+}
+
+.prog-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.prog-dot.current {
+  background: #ffb300;
+  border-color: #ffd166;
+  box-shadow: 0 0 8px rgba(255, 179, 0, 0.9);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.prog-dot.done {
+  background: #22d3ee;
+  border-color: #bfefff;
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.8);
+}
+
+.prog-dot.restored {
+  background: #22d3ee;
+  border-color: #bfefff;
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.8);
+}
+
+.beacon-dot {
+  background: rgba(255, 179, 0, 0.55);
+  border-color: #ffd166;
+}
+
+@keyframes pulse { 50% { transform: scale(1.35); } }
 
 #hud-right {
   display: flex;
-  gap: 18px;
-  text-align: right;
+  gap: 8px;
 }
 
-.hud-stat { display: flex; flex-direction: column; }
+.hud-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  background: rgba(8, 28, 36, 0.55);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 14px;
+  padding: 8px 12px 9px;
+}
 
 .hud-stat-label {
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 2px;
   color: #22d3ee;
 }
 
 .hud-stat-value {
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
   color: #ffffff;
   line-height: 1.1;
@@ -108,21 +187,32 @@ html, body {
 
 #hud-top-right2 {
   position: absolute;
-  top: 96px;
-  right: 18px;
-  text-align: right;
+  top: 104px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
 }
 
 #hud-scorebox {
-  font-size: 19px;
+  font-size: 15px;
   font-weight: 800;
   color: #ffd166;
+  background: rgba(8, 28, 36, 0.55);
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  border-radius: 999px;
+  padding: 3px 12px;
 }
 
 #hud-timer {
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
   color: #fff;
+  background: rgba(8, 28, 36, 0.55);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 999px;
+  padding: 2px 14px;
 }
 
 #hud-cross {
@@ -130,20 +220,22 @@ html, body {
   left: 50%;
   top: 42%;
   transform: translate(-50%, -50%);
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.8);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
 
 #hud-warn {
   position: absolute;
   left: 50%;
-  top: 28%;
+  top: 26%;
   transform: translateX(-50%);
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 800;
   color: #ff8a65;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(20, 8, 8, 0.6);
+  border: 1px solid rgba(255, 138, 101, 0.6);
   padding: 6px 22px;
   border-radius: 999px;
   visibility: hidden;
@@ -158,57 +250,77 @@ html, body {
   left: 50%;
   top: 58%;
   transform: translateX(-50%);
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 800;
-  color: #22d3ee;
-  background: rgba(0, 0, 0, 0.5);
+  color: #bfefff;
+  background: rgba(8, 28, 36, 0.65);
   padding: 8px 24px;
   border-radius: 999px;
   opacity: 0;
   transition: opacity 0.3s;
   white-space: nowrap;
-  border: 2px solid rgba(34, 211, 238, 0.6);
+  border: 1px solid rgba(34, 211, 238, 0.6);
 }
 
-/* --- Bottom dashboard: glowing curved cockpit panel ---------------------- */
+/* --- Bottom console: a compact cockpit panel with shape and depth -------- */
+/* It sits fully inside the viewport (bottom margin, all corners
+   rounded) - never cropped. An amber glareshield strip runs along
+   its top edge; the body is deep teal with a soft inner glow. */
 #dashboard {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  bottom: 0;
-  width: min(1060px, 96%);
+  bottom: 12px;
+  width: min(920px, 94%);
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
-  gap: 16px;
-  padding: 12px 22px 14px;
-  background: linear-gradient(rgba(11, 43, 51, 0.82), rgba(8, 28, 36, 0.94));
-  border: 2px solid rgba(34, 211, 238, 0.45);
-  border-bottom: none;
-  border-radius: 28px 28px 0 0;
-  box-shadow: 0 0 34px rgba(34, 211, 238, 0.35), inset 0 0 30px rgba(0, 0, 0, 0.5);
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px 11px;
+  background: linear-gradient(180deg, rgba(16, 52, 62, 0.92), rgba(8, 26, 34, 0.96));
+  border: 1px solid rgba(34, 211, 238, 0.5);
+  border-radius: 22px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45), 0 0 26px rgba(34, 211, 238, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+#dash-shield {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 0;
+  height: 5px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, transparent, rgba(255, 179, 0, 0.85) 18%, rgba(255, 209, 102, 0.9) 50%, rgba(255, 179, 0, 0.85) 82%, transparent);
 }
 
 #dash-gauges {
   display: flex;
-  gap: 12px;
+  gap: 10px;
 }
 
 .dash-gauge {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
 }
 
 .dial {
   position: relative;
-  width: 74px;
-  height: 74px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
   background: radial-gradient(circle at 50% 35%, #2b3a4a, #0f1a22 75%);
-  border: 3px solid #22d3ee;
-  box-shadow: 0 0 18px rgba(34, 211, 238, 0.45), inset 0 0 14px rgba(0, 0, 0, 0.6);
+  border: 2px solid rgba(34, 211, 238, 0.7);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.35), inset 0 0 12px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.dial-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .needle {
@@ -216,29 +328,31 @@ html, body {
   left: 50%;
   bottom: 50%;
   width: 3px;
-  height: 30px;
+  height: 22px;
   margin-left: -1.5px;
   background: #ffb300;
   border-radius: 2px;
   transform-origin: 50% 100%;
   transform: rotate(-120deg);
   box-shadow: 0 0 8px rgba(255, 179, 0, 0.9);
+  z-index: 2;
 }
 
 .dial-centre {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 -5px;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
   border-radius: 50%;
   background: #f5efe0;
   box-shadow: 0 0 8px rgba(245, 239, 224, 0.8);
+  z-index: 2;
 }
 
 .dial-label {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 2px;
   color: #22d3ee;
@@ -248,17 +362,70 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
+}
+
+#hud-horizon-wrap {
+  position: relative;
+  width: 110px;
+  height: 62px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  background: linear-gradient(#4fc3f7 0 50%, #8d6e63 50% 100%);
+  box-shadow: 0 0 14px rgba(79, 195, 247, 0.3);
+}
+
+#hud-horizon {
+  position: absolute;
+  inset: -60px -80px;
+  background: linear-gradient(#4fc3f7 0 50%, #8d6e63 50% 100%);
+}
+
+#hud-needle {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  transform: translateX(-50%);
+  font-size: 14px;
+  color: #ffb300;
+  text-shadow: 0 1px 3px #000;
+}
+
+#dash-vspeed {
+  font-size: 12px;
+  font-weight: 800;
+  color: #bfefff;
+}
+
+#dash-lights {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+}
+
+.light-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.light-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: rgba(191, 239, 255, 0.8);
 }
 
 #eng-lights, #nav-lights {
   display: flex;
-  gap: 7px;
+  gap: 5px;
 }
 
 .eng-dot, .nav-dot {
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: #33424a;
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -274,44 +441,30 @@ html, body {
   box-shadow: 0 0 10px rgba(34, 211, 238, 0.9);
 }
 
-#hud-horizon-wrap {
-  position: relative;
-  width: 92px;
-  height: 56px;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.5);
-  background: linear-gradient(#4fc3f7 0 50%, #8d6e63 50% 100%);
-}
-
-#hud-horizon {
-  position: absolute;
-  inset: -60px -80px;
-  background: linear-gradient(#4fc3f7 0 50%, #8d6e63 50% 100%);
-}
-
-#hud-needle {
-  position: absolute;
-  left: 50%;
-  top: 4px;
-  transform: translateX(-50%);
-  font-size: 15px;
-  color: #ffb300;
-  text-shadow: 0 1px 3px #000;
-}
-
-#dash-vspeed {
-  font-size: 13px;
+.status-lamp {
+  font-size: 10px;
   font-weight: 800;
-  color: #bfefff;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+.status-lamp.on {
+  color: #0b2b33;
+  background: #22d3ee;
+  border-color: #bfefff;
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.8);
 }
 
 #dash-radar { text-align: center; }
 
 #hud-radar {
   display: block;
-  width: 92px;
-  height: 92px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
   border: 2px solid rgba(34, 211, 238, 0.6);
   box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
@@ -329,9 +482,24 @@ body[data-cam="cockpit"] #dashboard { display: none; }
   z-index: 6;
   pointer-events: none;
   background:
-    linear-gradient(rgba(11, 43, 51, 0.55), transparent 8%),
-    linear-gradient(90deg, rgba(11, 43, 51, 0.55) 0 2%, transparent 6%),
-    linear-gradient(-90deg, rgba(11, 43, 51, 0.55) 0 2%, transparent 6%);
+    radial-gradient(ellipse at 50% 42%, transparent 52%, rgba(8, 26, 34, 0.45) 100%),
+    linear-gradient(rgba(11, 43, 51, 0.35), transparent 10%),
+    linear-gradient(90deg, rgba(11, 43, 51, 0.4) 0 2%, transparent 7%),
+    linear-gradient(-90deg, rgba(11, 43, 51, 0.4) 0 2%, transparent 7%);
+}
+
+#cockpit-glareshield {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 96px;
+  z-index: 6;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 90% at 50% 115%, rgba(34, 211, 238, 0.28), transparent 70%),
+    linear-gradient(180deg, transparent, rgba(10, 32, 40, 0.95) 55%);
+  border-top: 2px solid rgba(34, 211, 238, 0.35);
 }
 
 /* --- Title: the world is live behind it, no flat full-screen menu ------- */
@@ -350,7 +518,7 @@ body[data-cam="cockpit"] #dashboard { display: none; }
 #title-top { pointer-events: auto; }
 
 #title-system {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
   letter-spacing: 4px;
   color: #22d3ee;

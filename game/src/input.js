@@ -85,6 +85,14 @@ export function createInput(canvas) {
     state.throttleUp = k.has('Shift');
     state.throttleDown = k.has('Control');
     state.airbrake = k.has(' ');
+    // The camera look drifts back to centre once the drag ends, so a
+    // flicked view settles instead of staying cocked to one side.
+    if (!state.dragging) {
+      state.lookX *= 0.94;
+      state.lookY *= 0.94;
+      if (Math.abs(state.lookX) < 0.005) state.lookX = 0;
+      if (Math.abs(state.lookY) < 0.005) state.lookY = 0;
+    }
   }
 
   // True once for the frame the key went down, then cleared.

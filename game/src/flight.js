@@ -24,6 +24,7 @@ export function createPlaneState(spawn) {
     stalled: false,
     crashed: false,
     landed: false,
+    groundEffect: false,
   };
 }
 
@@ -76,7 +77,19 @@ export function stepFlight(p, input, dt, world, wind = 0) {
   const liftFactor = Math.min(1, p.speed / CFG.cruiseSpeed);
   vy -= CFG.gravity * (1 - liftFactor) * 0.9 * dt;
   if (p.throttle < 0.15) vy -= 2.0 * dt;
-  p.verticalSpeed = vy;
+  // Ground effect: close to the ground the wing rides on a cushion
+  // of air, so the sink rate softens and a landing flares instead of
+  // dropping. Strongest over the runway approach, gentle elsewhere.
+  const groundH0 = terrainHeight(p.pos.x, p.pos.z);
+  const clearance0 = p.pos.y - groundH0;
+  p.groundEffect = clearance0 < 12 && !p.onGround;
+  if (p.groundEffect && vy < 0) {
+    const cushion = 1 - Math.min(1, clearance0 / 12) * 0.55;
+    vy *= cushion;
+  }
+  // Smooth the vertical-speed readout so the V/S gauge and the HUD
+  // do not jitter frame to frame.
+  p.verticalSpeed += (vy - p.verticalSpeed) * Math.min(1, 6 * dt);
 
   p.pos.x += vx * dt;
   p.pos.y += vy * dt;
@@ -159,4 +172,5 @@ export function resetPlane(p, spawn) {
   p.stalled = false;
   p.crashed = false;
   p.landed = false;
+  p.groundEffect = false;
 }

@@ -199,6 +199,9 @@ export function stepMission(m, world, plane, dt) {
       m.ringIndex++;
       if (m.ringIndex >= world.rings.length) {
         m.objective = 'All rings cleared. Land on the runway.';
+        // The runway answers: its approach lights go into a fast
+        // chase so the pilot can find the strip from far away.
+        for (const l of world.runway.approachLights) l.material.opacity = 1;
       }
       return beaconRestored ? 'beacon' : 'ring';
     }
@@ -218,6 +221,20 @@ export function stepMission(m, world, plane, dt) {
     return 'complete';
   }
   return null;
+}
+
+// Mission progress for the HUD strip: rings passed, beacons lit,
+// and whether the course is cleared and the runway is the target.
+export function missionProgress(m, world) {
+  const ringsTotal = world ? world.rings.length : 0;
+  const beaconsTotal = world ? world.beacons.length : 0;
+  return {
+    rings: m.ringsPassed,
+    ringsTotal,
+    beacons: m.beaconsRestored,
+    beaconsTotal,
+    cleared: m.ringIndex >= ringsTotal,
+  };
 }
 
 // The plane crashed or stalled into the terrain.
