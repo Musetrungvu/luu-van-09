@@ -65,11 +65,9 @@ html, body {
 }
 
 #hud-left {
-  background: rgba(8, 28, 36, 0.55);
-  border: 1px solid rgba(34, 211, 238, 0.3);
-  border-radius: 14px;
-  padding: 8px 14px 9px;
+  padding: 2px 4px;
   text-align: left;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }
 
 #hud-system {
@@ -97,23 +95,21 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  background: rgba(8, 28, 36, 0.55);
-  border: 1px solid rgba(34, 211, 238, 0.3);
-  border-radius: 14px;
-  padding: 8px 16px 9px;
+  gap: 2px;
+  padding: 2px 8px;
   text-align: center;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }
 
 #hud-waypoint {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 1px;
   color: #bfefff;
 }
 
 #hud-dist {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 800;
   color: #ffffff;
   line-height: 1;
@@ -121,8 +117,8 @@ html, body {
 
 #hud-compass {
   display: block;
-  width: 360px;
-  height: 34px;
+  width: 280px;
+  height: 26px;
   margin-top: 2px;
 }
 
@@ -181,10 +177,8 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  background: rgba(8, 28, 36, 0.55);
-  border: 1px solid rgba(34, 211, 238, 0.3);
-  border-radius: 14px;
-  padding: 8px 12px 9px;
+  padding: 2px 4px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }
 
 .hud-stat-label {
@@ -195,7 +189,7 @@ html, body {
 }
 
 .hud-stat-value {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 800;
   color: #ffffff;
   line-height: 1.1;
@@ -212,23 +206,23 @@ html, body {
 }
 
 #hud-scorebox {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 800;
   color: #ffd166;
-  background: rgba(8, 28, 36, 0.55);
-  border: 1px solid rgba(255, 209, 102, 0.35);
+  background: rgba(8, 28, 36, 0.4);
+  border: 1px solid rgba(255, 209, 102, 0.3);
   border-radius: 999px;
-  padding: 3px 12px;
+  padding: 2px 10px;
 }
 
 #hud-timer {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 800;
   color: #fff;
-  background: rgba(8, 28, 36, 0.55);
-  border: 1px solid rgba(34, 211, 238, 0.3);
+  background: rgba(8, 28, 36, 0.4);
+  border: 1px solid rgba(34, 211, 238, 0.25);
   border-radius: 999px;
-  padding: 2px 14px;
+  padding: 2px 12px;
 }
 
 #hud-cross {
@@ -286,16 +280,16 @@ html, body {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  bottom: 12px;
-  width: min(920px, 94%);
+  bottom: 10px;
+  width: min(680px, 92%);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 14px;
-  padding: 10px 18px 11px;
-  background: linear-gradient(180deg, rgba(16, 52, 62, 0.92), rgba(8, 26, 34, 0.96));
-  border: 1px solid rgba(34, 211, 238, 0.5);
-  border-radius: 22px;
+  gap: 10px;
+  padding: 8px 14px 9px;
+  background: linear-gradient(180deg, rgba(16, 52, 62, 0.88), rgba(8, 26, 34, 0.93));
+  border: 1px solid rgba(34, 211, 238, 0.4);
+  border-radius: 18px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45), 0 0 26px rgba(34, 211, 238, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
@@ -323,8 +317,8 @@ html, body {
 
 .dial {
   position: relative;
-  width: 58px;
-  height: 58px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   background: radial-gradient(circle at 50% 35%, #2b3a4a, #0f1a22 75%);
   border: 2px solid rgba(34, 211, 238, 0.7);
@@ -344,7 +338,7 @@ html, body {
   left: 50%;
   bottom: 50%;
   width: 3px;
-  height: 22px;
+  height: 18px;
   margin-left: -1.5px;
   background: #ffb300;
   border-radius: 2px;

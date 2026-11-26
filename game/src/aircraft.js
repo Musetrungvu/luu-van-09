@@ -185,28 +185,29 @@ export function buildAircraft(scene) {
   plane.add(stripe);
 
   // ONE main wing: two mirrored halves with a gentle dihedral, so the
-  // span reads as a single elegant wing, never a biplane. Longer and
-  // thinner than v2, with more taper toward the tips. The wing is a
-  // LIGHT teal (bright enough to read in shadow from above); the
-  // dark teal stays on the belly and winglets.
+  // span reads as a single elegant wing, never a biplane. Shorter
+  // than v4 (11.5 m span for an 8.4 m fuselage, closer to a real
+  // commuter's length-to-span ratio) with more taper toward the
+  // tips. The wing is a LIGHT teal (bright enough to read in shadow
+  // from above); the dark teal stays on the belly and winglets.
   const wingMat = std(0x35a3b0, 0.45, 0.2);
   const dihedral = 0.07; // about 4 degrees
   for (const s of [-1, 1]) {
-    const half = halfWing(12.5, 2.6, 1.2, 0.18, wingMat, s);
+    const half = halfWing(11.5, 2.6, 1.2, 0.18, wingMat, s);
     half.position.set(0, 0.98, -0.35);
     half.rotation.z = s * dihedral; // tip rises on both sides
     plane.add(half);
     // Wingtip fence, cyan tip light and upturned winglet, following
     // the dihedral rise at the tip.
-    const tipY = 0.98 + 6.25 * Math.sin(dihedral);
+    const tipY = 0.98 + 5.75 * Math.sin(dihedral);
     const fence = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 1.1), tealLight);
-    fence.position.set(s * 6.22, tipY + 0.2, -0.35);
+    fence.position.set(s * 5.72, tipY + 0.2, -0.35);
     plane.add(fence);
     const tipLight = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), cyan);
-    tipLight.position.set(s * 6.28, tipY, -0.35);
+    tipLight.position.set(s * 5.78, tipY, -0.35);
     plane.add(tipLight);
     const winglet = sweptFin(0.85, 0.9, 0.5, 0.1, tealLight);
-    winglet.position.set(s * 6.2, tipY - 0.05, -0.5);
+    winglet.position.set(s * 5.7, tipY - 0.05, -0.5);
     plane.add(winglet);
   }
 
@@ -269,11 +270,15 @@ export function buildAircraft(scene) {
     engineGlow.push(glow);
   }
 
-  // T-tail: a taller swept fin with the stabiliser on top, plus the
-  // fin number. The tail is deep navy-teal (Ref: EV-55 dark tail),
-  // so the ivory body, teal wing and dark tail read as one livery.
-  const finDark = std(0x0e4a5c, 0.5, 0.2);
-  const fin = sweptFin(2.9, 2.1, 1.0, 0.18, finDark);
+  // T-tail: a swept fin with the stabiliser on top, plus the fin
+  // number. v5: the fin is SHORTER and NARROWER than v4 (2.3 m tall,
+  // 1.6 m base chord) and MID TEAL, not near-black navy - the v4 fin
+  // read as a big dark slab from the rear and swamped the fuselage.
+  // The stabiliser is smaller too, so the tail reads as a fin, not
+  // a second wing. The ivory body, teal wing and teal tail now read
+  // as one livery with the fuselage first.
+  const finDark = std(0x1a7580, 0.5, 0.2);
+  const fin = sweptFin(2.3, 1.6, 0.7, 0.18, finDark);
   fin.position.set(0, 0.55, 2.6);
   plane.add(fin);
   // Dorsal fin ahead of the tail fin.
@@ -281,15 +286,15 @@ export function buildAircraft(scene) {
   dorsal.position.set(0, 0.6, 1.5);
   plane.add(dorsal);
   const stab = new THREE.Group();
-  for (const s of [-1, 1]) stab.add(halfWing(4.4, 1.2, 0.8, 0.16, finDark, s));
-  stab.position.set(0, 3.35, 3.6);
+  for (const s of [-1, 1]) stab.add(halfWing(3.6, 1.0, 0.6, 0.14, finDark, s));
+  stab.position.set(0, 2.85, 3.6);
   plane.add(stab);
   // Fin number "09" on both sides of the tail fin.
   const finTex = makeFinTexture();
   const finMat = new THREE.MeshBasicMaterial({ map: finTex, transparent: true, depthWrite: false });
   for (const s of [-1, 1]) {
     const num = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), finMat);
-    num.position.set(s * 0.12, 1.95, 3.65);
+    num.position.set(s * 0.12, 1.6, 3.5);
     num.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
     plane.add(num);
   }
@@ -297,7 +302,7 @@ export function buildAircraft(scene) {
   // the tail cone.
   for (const s of [-1, 1]) {
     const tl = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), amber);
-    tl.position.set(s * 2.2, 3.35, 3.6);
+    tl.position.set(s * 1.8, 2.85, 3.6);
     plane.add(tl);
   }
   const strobeBulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));

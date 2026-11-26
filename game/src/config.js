@@ -38,14 +38,15 @@ export const CFG = {
   landingPerfect: 500,
   landingGood: 250,
   timeBonusPerSec: 10,
-  // Camera (v4): closer chase, plane larger on screen. The lateral
-  // offset keeps the 3/4 rear view; the longer look-ahead keeps the
-  // waypoint ring ahead in frame. Height kept LOW so the chase sees
-  // the fuselage side and the LV-09 markings, not just the wing top.
-  chaseDistance: 25,
+  // Camera (v5): closer chase, plane larger on screen, more centred.
+  // The lateral offset keeps the 3/4 rear view; the longer look-ahead
+  // keeps the waypoint ring ahead in frame. Height kept LOW so the
+  // chase sees the fuselage side and the LV-09 markings, not just
+  // the wing top.
+  chaseDistance: 22,
   chaseHeight: 3.5,
-  chaseSide: 13, // metres to the right of the tail line
-  chaseLookAhead: 30,
+  chaseSide: 10, // metres to the right of the tail line
+  chaseLookAhead: 34,
   wideDistance: 32,
   wideHeight: 9,
   camFov: 56,
@@ -53,8 +54,8 @@ export const CFG = {
   // Colours (v4 art direction)
   skyTop: 0x1e5a94, // deep dawn blue zenith
   skyMid: 0x7fb6d6, // pale cyan middle
-  skyRose: 0xe8a58c, // rose band above the horizon at dawn
-  skyHorizon: 0xf7d9a8, // warm peach horizon
+  skyRose: 0xea9a7a, // warmer rose band above the horizon at dawn
+  skyHorizon: 0xf7c98a, // deeper gold horizon
   skySunGlow: 0xffa04e, // warm glow around the sun
   sunColor: 0xffe9b8, // pale gold sun disc
   mistColor: 0xd3dde4, // pale blue-grey mist / fog

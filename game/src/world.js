@@ -1065,14 +1065,16 @@ function buildClouds(scene, rng) {
   const warmMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 });
   const mistMat = new THREE.MeshBasicMaterial({ color: 0xe8eef2, transparent: true, opacity: 0.32 });
   const clouds = [];
-  // Mid clouds: big clusters of shaded puffs drifting over the valley.
-  for (let i = 0; i < 30; i++) {
+  // Mid clouds: fewer, BIGGER clusters of shaded puffs drifting
+  // over the valley, so they read as real cumulus masses with
+  // volume instead of scattered cotton balls.
+  for (let i = 0; i < 22; i++) {
     const cluster = new THREE.Group();
     const n = int(rng, 3, 6);
     for (let j = 0; j < n; j++) {
       const puff = new THREE.Mesh(puffGeo, puffMat);
-      puff.position.set(range(rng, -26, 26), range(rng, -4, 5), range(rng, -14, 14));
-      const s = range(rng, 14, 30);
+      puff.position.set(range(rng, -34, 34), range(rng, -5, 6), range(rng, -18, 18));
+      const s = range(rng, 20, 42);
       puff.scale.set(s, s * 0.5, s * 0.7);
       cluster.add(puff);
     }
@@ -1104,13 +1106,14 @@ function buildClouds(scene, rng) {
     group.add(sheet);
     clouds.push({ group: sheet, speed: range(rng, 1, 2.5) });
   }
-  // Big high clouds for the sky layer.
+  // Big high clouds for the sky layer, larger than v4 so the sky
+  // has real depth above the valley.
   for (let i = 0; i < 8; i++) {
     const cluster = new THREE.Group();
     for (let j = 0; j < 4; j++) {
       const puff = new THREE.Mesh(puffGeo, puffMat);
       puff.position.set(range(rng, -40, 40), range(rng, -4, 6), range(rng, -20, 20));
-      const s = range(rng, 34, 60);
+      const s = range(rng, 42, 72);
       puff.scale.set(s, s * 0.4, s * 0.6);
       cluster.add(puff);
     }

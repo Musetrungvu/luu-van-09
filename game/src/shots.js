@@ -12,12 +12,13 @@
 // poses sit a little further from their targets than in v1.
 export const SHOTS = {
   // Cover: chase view, the LV-09 in 3/4 rear view centre-frame, the
-  // first nav ring ahead, the river valley and terraced fields below,
-  // the village and hazy ridges beyond, HUD and console lit. The hero.
+  // village ring ahead with the village and windmill on the banks,
+  // the river winding below, hazy ridges beyond, HUD and console
+  // lit. The hero: a place you remember, not just terrain.
   cover: {
-    plane: { x: 375, y: 128, z: 800, heading: -0.02, pitch: 0.0, roll: -0.06, speed: 52, throttle: 0.62 },
+    plane: { x: -250, y: 145, z: 750, heading: 0.57, pitch: 0.0, roll: -0.06, speed: 52, throttle: 0.62 },
     camera: 'chase',
-    ringsPassed: 0,
+    ringsPassed: 2,
     beaconsRestored: 0,
     score: 0,
     timeLeft: 210,
@@ -60,15 +61,17 @@ export const SHOTS = {
     timeLeft: 170,
     objective: 'Thread the rings, wake the beacons.',
   },
-  // Showcase: the hero composition for the visual check. On final
-  // approach to the plateau runway with the last ring ahead, the
-  // river winding below to the left, the lodge ridge to the right,
-  // and the runway strip visible through the ring. HUD and console
-  // lit, cinematic dawn light. Use ?showcase=1 or ?shot=showcase.
+  // Showcase: the hero composition for the visual check. Straight
+  // down the bridge gorge toward ring 4, only ~200 m out so the
+  // ring reads LARGE: the LV-09 in 3/4 rear view, the big ring
+  // centred ahead, the bridge spanning the gorge below it, the
+  // river winding through the cliffs, the waterfall just past the
+  // ring. HUD compact, console lit, cinematic dawn light. Use
+  // ?showcase=1 or ?shot=showcase.
   showcase: {
-    plane: { x: 95, y: 185, z: -300, heading: -0.06, pitch: -0.02, roll: -0.08, speed: 55, throttle: 0.6 },
+    plane: { x: -620, y: 150, z: 200, heading: 0, pitch: -0.02, roll: -0.06, speed: 55, throttle: 0.6 },
     camera: 'chase',
-    ringsPassed: 4,
+    ringsPassed: 3,
     beaconsRestored: 2,
     score: 900,
     timeLeft: 120,
