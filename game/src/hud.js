@@ -299,7 +299,7 @@ export function createHud() {
     const ring = world ? world.rings[mission.ringIndex] : null;
     if (ring) {
       const d = Math.hypot(plane.pos.x - ring.position.x, plane.pos.y - ring.position.y, plane.pos.z - ring.position.z);
-      if (els.waypoint) els.waypoint.textContent = `WAYPOINT ${mission.ringIndex + 1}/${world.rings.length} — NAV RING`;
+      if (els.waypoint) els.waypoint.textContent = `WAYPOINT ${mission.ringIndex + 1}/${world.rings.length} - NAV RING`;
       if (els.dist) els.dist.textContent = `${Math.round(d)} m`;
       // NAV gauge: how well the nose points at the target.
       const targetHdg = Math.atan2(-(ring.position.x - plane.pos.x), -(ring.position.z - plane.pos.z));
@@ -309,7 +309,7 @@ export function createHud() {
       setNeedle(els.gaugeNav, 0.5 + dh / Math.PI);
     } else if (world && world.runway) {
       const d = Math.hypot(plane.pos.x - world.runway.position.x, plane.pos.y - world.runway.position.y, plane.pos.z - world.runway.position.z);
-      if (els.waypoint) els.waypoint.textContent = 'WAYPOINT — RUNWAY';
+      if (els.waypoint) els.waypoint.textContent = 'WAYPOINT - RUNWAY';
       if (els.dist) els.dist.textContent = `${Math.round(d)} m`;
       setNeedle(els.gaugeNav, 0.5);
     }
@@ -366,7 +366,7 @@ export function createHud() {
     }
     if (els.landLight) {
       const landed = plane.landed && plane.onGround;
-      els.landLight.textContent = landed ? 'OK' : plane.onGround ? 'ROLL' : '—';
+      els.landLight.textContent = landed ? 'OK' : plane.onGround ? 'ROLL' : '-';
       els.landLight.classList.toggle('on', landed);
     }
     // Radar.
@@ -382,8 +382,8 @@ export function createHud() {
 
     // Warnings, highest priority first.
     let warn = '';
-    if (plane.crashed) warn = 'CRASHED — press R';
-    else if (plane.stalled) warn = 'STALL — nose down, throttle up';
+    if (plane.crashed) warn = 'CRASHED - press R';
+    else if (plane.stalled) warn = 'STALL - nose down, throttle up';
     else if (plane.fuel <= 0) warn = 'OUT OF FUEL';
     else if (plane.fuel < 20) warn = 'LOW FUEL';
     else if (plane.pos.y < 40 && !plane.onGround) warn = 'PULL UP';

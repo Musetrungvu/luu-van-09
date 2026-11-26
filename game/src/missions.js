@@ -177,16 +177,24 @@ export function stepMission(m, world, plane, dt) {
   if (ring && !ring.passed) {
     const d = dist3(p, ring.position);
     if (d < m.closest[m.ringIndex]) m.closest[m.ringIndex] = d;
-    // Light the ring up as the plane nears it.
+    // Light the ring up as the plane nears it: brighter metal, a
+    // stronger glow, a brighter beacon light and a slight pulse.
     const near = Math.max(0, 1 - d / 220);
     ring.torus.material.emissiveIntensity = 0.25 + near * 1.6;
     ring.glow.material.opacity = 0.25 + near * 0.5;
+    ring.light.intensity = 10 + near * 40;
+    const pulse = 1 + near * 0.05;
+    ring.group.scale.set(pulse, pulse, pulse);
     ring.group.rotation.z += dt * (0.2 + near * 0.8);
     if (d < ring.radius) {
       ring.passed = true;
       m.ringsPassed++;
       m.score += CFG.ringScore;
-      world.particles.spawn(ring.position, CFG.ringColor, 70, 30);
+      // Completion: a big particle burst, and the ring stays lit
+      // bright cyan so the pilot can see the course behind them.
+      world.particles.spawn(ring.position, CFG.ringColor, 120, 42);
+      ring.glow.material.opacity = 0.9;
+      ring.torus.material.emissiveIntensity = 2.2;
       // Restore the next beacon in sequence, if one is still down.
       const beacon = world.beacons.find((b) => !b.restored);
       let beaconRestored = false;

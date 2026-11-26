@@ -1,15 +1,13 @@
-// LUU VAN 09: THE LAST SKYWAY - the world (v2 visual overhaul).
-// One clear job: build the plateau-and-valley world and hand back the
-// handles the game needs (rings, beacons, runway, spawn points).
-// v2 art direction: a mountain valley with real depth - craggy
-// limestone ridges (never cones), a winding turquoise river, terraced
-// fields, a small village, a proper runway on a grass bluff, layered
-// haze, and a warm eastern sun so the chase camera sees the lit side
-// of the aircraft. Light and shadow are baked into the terrain vertex
-// colours (sun-facing slopes glow warm, shaded slopes go cool), so
-// the valley reads as lit without a shadow map.
-// The height field keeps the v1 shape (same valleys, plateaus and
-// approach corridor) so the mission courses and spawn still fly.
+// LUU VAN 09: THE LAST SKYWAY - the world (v4).
+// Build the plateau-and-valley world and hand back the handles the
+// game needs (rings, beacons, runway, spawn points). Art direction:
+// a mountain valley with real depth - craggy limestone ridges with
+// green tops, a winding turquoise river, terraced fields on both
+// slopes, a planned village, a canyon with a bridge and a waterfall,
+// trails, a windmill and a sky lodge, layered haze, and a warm low
+// sun so the chase camera sees the lit side of the aircraft. Light
+// and shadow are baked into the terrain vertex colours, so the
+// valley reads as lit without a shadow map.
 import * as THREE from '../vendor/three.module.min.js';
 import { CFG } from './config.js';
 import { mulberry32, range, int, fbm2, ridged2, sstep } from './random.js';
@@ -31,9 +29,11 @@ export function terrainHeight(x, z) {
   const dRiver = Math.abs(x - riverX(z));
   const valley = sstep(60, 420, dRiver);
   h = 6 + (h - 6) * valley;
-  // A second, narrower gorge for the bridge (crosswind canyon).
-  const gorge = sstep(30, 160, Math.abs(x + 620));
-  h = Math.max(h, 26 * (1 - gorge) + h * gorge);
+  // A second, narrower gorge for the bridge (crosswind canyon): a
+  // steep cut down toward a floor of 12 m, so the bridge spans a
+  // real drop with cliff walls on both sides.
+  const gorge = sstep(160, 30, Math.abs(x + 620));
+  h = Math.max(12, h - 60 * gorge);
   // Flatten the village plateau (south-west) and the runway bluff (north).
   const dVillage = Math.hypot(x + 480, z - 520);
   const vil = sstep(150, 60, dVillage);
@@ -158,6 +158,7 @@ function buildSky(scene, sunCfg) {
   const geo = new THREE.SphereGeometry(3000, 32, 20);
   const top = new THREE.Color(CFG.skyTop);
   const mid = new THREE.Color(CFG.skyMid);
+  const rose = new THREE.Color(CFG.skyRose);
   const hor = new THREE.Color(CFG.skyHorizon);
   const glow = new THREE.Color(CFG.skySunGlow);
   const pos = geo.attributes.position;
@@ -167,7 +168,8 @@ function buildSky(scene, sunCfg) {
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i) / 3000;
     if (y > 0.4) c.copy(mid).lerp(top, (y - 0.4) / 0.6);
-    else if (y > 0.02) c.copy(hor).lerp(mid, (y - 0.02) / 0.38);
+    else if (y > 0.28) c.copy(rose).lerp(mid, (y - 0.28) / 0.12);
+    else if (y > 0.06) c.copy(hor).lerp(rose, (y - 0.06) / 0.22);
     else c.copy(hor);
     // Warm the horizon near the sun's azimuth: the glow hangs in the
     // east where the morning sun sits.
@@ -189,19 +191,19 @@ function buildSky(scene, sunCfg) {
   scene.add(sky);
 
   // The sun: a crisp core plus a wide warm halo, both billboarded
-  // sprites so they read from any angle.
+  // sprites so they read from any angle. Big and low at dawn.
   const glowTex = makeGlowTexture('rgba(255,244,214,1)', 'rgba(255,178,94,0.55)');
   const halo = new THREE.Sprite(
     new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0.95, fog: false, depthWrite: false }),
   );
   halo.position.set(sunCfg.x, sunCfg.y, sunCfg.z);
-  halo.scale.set(720, 720, 1);
+  halo.scale.set(880, 880, 1);
   scene.add(halo);
   const core = new THREE.Sprite(
     new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 1, fog: false, depthWrite: false }),
   );
   core.position.set(sunCfg.x, sunCfg.y, sunCfg.z);
-  core.scale.set(230, 230, 1);
+  core.scale.set(260, 260, 1);
   scene.add(core);
 
   // High cirrus streaks: thin, pale, almost horizontal.
@@ -340,7 +342,7 @@ function buildTerrain(scene, sunCfg) {
       c.copy(grass).lerp(rock, rocky);
       if (patch > 0.62) c.lerp(fieldGold, 0.35);
     } else if (h < 105) {
-      c.copy(rock).lerp(rockSun, facing * 0.45);
+      c.copy(rock).lerp(rockSun, facing * 0.6);
     } else {
       c.copy(rock).lerp(rockDark, 0.55);
     }
@@ -501,6 +503,28 @@ function buildTerraces(scene) {
     slab.rotation.y = 0.2;
     group.add(slab);
   }
+  // A third set climbing the south-west slope above the village, so
+  // both sides of the valley are terraced.
+  for (let row = 0; row < 5; row++) {
+    const cx = -560 - row * 4;
+    const cz = 680 + row * 20;
+    const y = terrainHeight(cx, cz);
+    const slab = new THREE.Mesh(
+      new THREE.BoxGeometry(66 - row * 5, 2.2, 12),
+      new THREE.MeshLambertMaterial({ color: greens[(row + 1) % greens.length] }),
+    );
+    slab.position.set(cx, y + 0.6, cz);
+    slab.rotation.y = -0.25;
+    group.add(slab);
+  }
+  // Hay bales in the valley fields.
+  const baleMat = new THREE.MeshLambertMaterial({ color: 0xd9b36a });
+  for (const [bx, bz] of [[180, 420], [220, 380], [150, 300], [-200, 600], [60, -120], [300, 100]]) {
+    const bale = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 3, 10), baleMat);
+    bale.rotation.z = Math.PI / 2;
+    bale.position.set(bx, terrainHeight(bx, bz) + 2.2, bz);
+    group.add(bale);
+  }
   scene.add(group);
   return group;
 }
@@ -542,34 +566,176 @@ function buildBridge(scene) {
   return group;
 }
 
+// --- Trails and landmarks -----------------------------------------------------
+// A dirt trail hugging the terrain: one ribbon per stretch, built
+// from a Catmull-Rom path so the world has roads to follow.
+function buildTrail(scene, points) {
+  const pts = points.map(([x, z]) => new THREE.Vector3(x, terrainHeight(x, z) + 0.5, z));
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const N = 90;
+  const positions = [];
+  const idx = [];
+  for (let i = 0; i <= N; i++) {
+    const p = curve.getPoint(i / N);
+    const t = curve.getTangent(i / N);
+    const len = Math.hypot(t.x, t.z) || 1;
+    const ox = (-t.z / len) * 2.6;
+    const oz = (t.x / len) * 2.6;
+    positions.push(p.x - ox, terrainHeight(p.x - ox, p.z - oz) + 0.5, p.z - oz);
+    positions.push(p.x + ox, terrainHeight(p.x + ox, p.z + oz) + 0.5, p.z + oz);
+    if (i < N) {
+      const a = i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0xc9b18a })));
+}
+
+// A waterfall on the gorge wall south of the bridge: a pale ribbon
+// falling from the rim to the canyon floor, with foam at its base.
+function buildWaterfall(scene) {
+  const c = document.createElement('canvas');
+  c.width = 32;
+  c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+  grad.addColorStop(0.55, 'rgba(190,230,240,0.85)');
+  grad.addColorStop(1, 'rgba(255,255,255,0.95)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 32, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const fall = new THREE.Mesh(
+    new THREE.PlaneGeometry(7, 52),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }),
+  );
+  fall.position.set(-598, 52, -140);
+  fall.rotation.y = Math.PI / 2; // face east, toward the valley
+  scene.add(fall);
+  const foam = new THREE.Mesh(
+    new THREE.CircleGeometry(7, 16),
+    new THREE.MeshBasicMaterial({ color: 0xeef8fa, transparent: true, opacity: 0.75, depthWrite: false }),
+  );
+  foam.rotation.x = -Math.PI / 2;
+  foam.position.set(-598, terrainHeight(-598, -140) + 1.2, -140);
+  scene.add(foam);
+  return fall;
+}
+
+// A windmill on the hill above the village (Ref: landmark-rich
+// world): a stone tower with four turning sails, facing the valley.
+function buildWindmill(scene) {
+  const group = new THREE.Group();
+  const x = -360;
+  const z = 430;
+  const y = terrainHeight(x, z);
+  const tower = new THREE.Mesh(
+    new THREE.CylinderGeometry(3, 4.5, 16, 8),
+    new THREE.MeshLambertMaterial({ color: 0xd8cdb8 }),
+  );
+  tower.position.set(x, y + 8, z);
+  group.add(tower);
+  const cap = new THREE.Mesh(
+    new THREE.ConeGeometry(3.6, 4, 8),
+    new THREE.MeshLambertMaterial({ color: 0x8a4a3a }),
+  );
+  cap.position.set(x, y + 18, z);
+  group.add(cap);
+  // Two crossed sail boards make the four sails; the hub turns.
+  const sails = new THREE.Group();
+  const sailMat = new THREE.MeshLambertMaterial({ color: 0xf2e8d5 });
+  for (const r of [Math.PI / 4, -Math.PI / 4]) {
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.6, 18, 0.2), sailMat);
+    board.rotation.z = r;
+    sails.add(board);
+  }
+  sails.position.set(x, y + 15, z + 4.6);
+  group.add(sails);
+  scene.add(group);
+  return { group, sails };
+}
+
+// Sky Lodge: a tiny mountain lodge on the ridge east of the approach,
+// two huts and a lookout tower with warm windows - a landmark the
+// pilot can spot from the valley.
+function buildLodge(scene) {
+  const group = new THREE.Group();
+  const y = terrainHeight(300, -350);
+  const hutMat = new THREE.MeshLambertMaterial({ color: 0x8a6a4a });
+  const roofMat = new THREE.MeshLambertMaterial({ color: 0x5d3a2a });
+  const winMat = new THREE.MeshBasicMaterial({ color: CFG.amber });
+  for (const [dx, dz, w] of [[-10, 6, 9], [8, -4, 7]]) {
+    const hut = new THREE.Mesh(new THREE.BoxGeometry(w, 5, 7), hutMat);
+    hut.position.set(300 + dx, y + 2.5, -350 + dz);
+    hut.rotation.y = 0.5;
+    group.add(hut);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(w * 0.75, 3, 4), roofMat);
+    roof.position.set(300 + dx, y + 6.5, -350 + dz);
+    roof.rotation.y = Math.PI / 4 + 0.5;
+    group.add(roof);
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), winMat);
+    win.position.set(300 + dx, y + 2.8, -350 + dz + 3.6);
+    group.add(win);
+  }
+  const tower = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.2, 2.8, 12, 8),
+    new THREE.MeshLambertMaterial({ color: 0x9a8d7c }),
+  );
+  tower.position.set(300, y + 6, -350);
+  group.add(tower);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(3, 4, 8), roofMat);
+  cap.position.set(300, y + 14, -350);
+  group.add(cap);
+  scene.add(group);
+  return group;
+}
+
 // --- Village on the plateau ---------------------------------------------------------
+// A planned village, not a scatter: a main street east-west with
+// houses in rows on both sides, a cross street north-south, and an
+// open square in the middle with the watchtower and the church.
 function buildVillage(scene) {
   const group = new THREE.Group();
   const rng = mulberry32(21);
   const baseY = 64;
   const walls = [0xf2e8d5, 0xe8d9b8, 0xd9e4e0, 0xf6d9a8];
   const roofs = [0xb85c38, 0x8a4a3a, 0x5d7a52, 0x3f6a7a];
-  for (let i = 0; i < 16; i++) {
-    const a = rng() * Math.PI * 2;
-    const r = 18 + rng() * 72;
-    const x = -480 + Math.cos(a) * r;
-    const z = 520 + Math.sin(a) * r;
-    const w = range(rng, 7, 12);
-    const d = range(rng, 7, 11);
+  // [x, z, facing]: main street rows (face the street) and cross
+  // street rows. i = 0 is the square, left open.
+  const spots = [];
+  for (let i = -3; i <= 3; i++) {
+    if (i === 0) continue;
+    spots.push([-480 + i * 16, 520 - 13, 0]);
+    spots.push([-480 + i * 16, 520 + 13, Math.PI]);
+  }
+  for (let i = -2; i <= 2; i++) {
+    if (i === 0) continue;
+    spots.push([-480 - 13, 520 + i * 16, Math.PI / 2]);
+    spots.push([-480 + 13, 520 + i * 16, -Math.PI / 2]);
+  }
+  for (const [x, z, rot] of spots) {
+    const w = range(rng, 7, 11);
+    const d = range(rng, 7, 10);
     const h = range(rng, 5, 8);
-    const rot = rng() * Math.PI;
+    const jx = x + range(rng, -2, 2);
+    const jz = z + range(rng, -2, 2);
     const house = new THREE.Mesh(
       new THREE.BoxGeometry(w, h, d),
       new THREE.MeshLambertMaterial({ color: walls[int(rng, 0, walls.length)] }),
     );
-    house.position.set(x, baseY + h / 2, z);
+    house.position.set(jx, baseY + h / 2, jz);
     house.rotation.y = rot;
     group.add(house);
     const roof = new THREE.Mesh(
       new THREE.ConeGeometry(Math.max(w, d) * 0.72, 3.5, 4),
       new THREE.MeshLambertMaterial({ color: roofs[int(rng, 0, roofs.length)] }),
     );
-    roof.position.set(x, baseY + h + 1.7, z);
+    roof.position.set(jx, baseY + h + 1.7, jz);
     roof.rotation.y = Math.PI / 4 + rot;
     group.add(roof);
     // A warm window on the front face, glowing at dawn.
@@ -577,35 +743,36 @@ function buildVillage(scene) {
       new THREE.PlaneGeometry(1.6, 1.6),
       new THREE.MeshBasicMaterial({ color: CFG.amber }),
     );
-    win.position.set(x + Math.sin(rot) * (d / 2 + 0.06), baseY + h * 0.55, z + Math.cos(rot) * (d / 2 + 0.06));
+    win.position.set(jx + Math.sin(rot) * (d / 2 + 0.06), baseY + h * 0.55, jz + Math.cos(rot) * (d / 2 + 0.06));
     win.rotation.y = rot;
     group.add(win);
   }
-  // Watchtower with a pointed roof, and a small church with a spire.
+  // Watchtower with a pointed roof, and a small church with a spire,
+  // both on the square.
   const tower = new THREE.Mesh(
     new THREE.CylinderGeometry(3.4, 4.2, 16, 8),
     new THREE.MeshLambertMaterial({ color: 0xe8d9b8 }),
   );
-  tower.position.set(-440, baseY + 8, 560);
+  tower.position.set(-448, baseY + 8, 520);
   group.add(tower);
   const towerRoof = new THREE.Mesh(
     new THREE.ConeGeometry(4.6, 6, 8),
     new THREE.MeshLambertMaterial({ color: 0x8a4a3a }),
   );
-  towerRoof.position.set(-440, baseY + 19, 560);
+  towerRoof.position.set(-448, baseY + 19, 520);
   group.add(towerRoof);
   const church = new THREE.Mesh(
     new THREE.BoxGeometry(10, 9, 16),
     new THREE.MeshLambertMaterial({ color: 0xf2e8d5 }),
   );
-  church.position.set(-520, baseY + 4.5, 480);
+  church.position.set(-512, baseY + 4.5, 520);
   church.rotation.y = 0.4;
   group.add(church);
   const spire = new THREE.Mesh(
     new THREE.ConeGeometry(3.2, 9, 4),
     new THREE.MeshLambertMaterial({ color: 0x3f6a7a }),
   );
-  spire.position.set(-520, baseY + 13.5, 480);
+  spire.position.set(-512, baseY + 13.5, 520);
   spire.rotation.y = Math.PI / 4 + 0.4;
   group.add(spire);
   scene.add(group);
@@ -802,14 +969,14 @@ export function restoreBeacon(beacon, runwayPos) {
   beacon.beam.visible = true;
 }
 
-// --- Navigation rings ------------------------------------------------------------------
-// Thin glowing metal rings with tick marks and a soft halo: they slowly
-// rotate as you approach, light up as you near, and burst into light
-// particles when flown through.
+// Navigation rings: thick glowing metal hoops with tick marks,
+// inward chevrons and a soft halo. They rotate as you approach,
+// light up as you near, and burst into light particles when flown
+// through. The ring is a visual focal point, not a line.
 function buildRing(scene, x, y, z, radius, index, glowTex) {
   const group = new THREE.Group();
   const torus = new THREE.Mesh(
-    new THREE.TorusGeometry(radius, 0.55, 10, 48),
+    new THREE.TorusGeometry(radius, 0.95, 12, 48),
     new THREE.MeshStandardMaterial({
       color: 0xd8e4ea,
       metalness: 0.85,
@@ -820,7 +987,7 @@ function buildRing(scene, x, y, z, radius, index, glowTex) {
   );
   group.add(torus);
   const glow = new THREE.Mesh(
-    new THREE.TorusGeometry(radius, 1.5, 8, 48),
+    new THREE.TorusGeometry(radius, 2.4, 8, 48),
     new THREE.MeshBasicMaterial({
       color: CFG.ringColor,
       transparent: true,
@@ -834,15 +1001,24 @@ function buildRing(scene, x, y, z, radius, index, glowTex) {
   const tickMat = new THREE.MeshBasicMaterial({ color: CFG.ringColor });
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
-    const tick = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.4, 0.5), tickMat);
+    const tick = new THREE.Mesh(new THREE.BoxGeometry(0.7, 3.4, 0.7), tickMat);
     tick.position.set(Math.cos(a) * radius, Math.sin(a) * radius, 0);
     tick.rotation.z = a - Math.PI / 2;
     group.add(tick);
   }
+  // Four chevrons pointing into the ring, marking the flight line.
+  const chevGeo = new THREE.ConeGeometry(1.7, 3.4, 4);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    const chev = new THREE.Mesh(chevGeo, tickMat);
+    chev.position.set(Math.cos(a) * radius * 0.92, Math.sin(a) * radius * 0.92, 0);
+    chev.rotation.z = a + Math.PI / 2;
+    group.add(chev);
+  }
   const halo = new THREE.Sprite(
     new THREE.SpriteMaterial({ map: glowTex, color: CFG.ringColor, transparent: true, opacity: 0.16, depthWrite: false }),
   );
-  halo.scale.set(radius * 3.4, radius * 3.4, 1);
+  halo.scale.set(radius * 4.2, radius * 4.2, 1);
   group.add(halo);
   const light = new THREE.PointLight(CFG.ringColor, 10, 90);
   group.add(light);
@@ -885,16 +1061,18 @@ function buildClouds(scene, rng) {
   const group = new THREE.Group();
   const puffGeo = shadePuff(new THREE.SphereGeometry(1, 12, 9), 0xffffff, 0xb7c6d4);
   const puffMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.92 });
-  const mistMat = new THREE.MeshBasicMaterial({ color: 0xe8eef2, transparent: true, opacity: 0.4 });
+  const warmGeo = shadePuff(new THREE.SphereGeometry(1, 12, 9), 0xfff2d8, 0xe8b48c);
+  const warmMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 });
+  const mistMat = new THREE.MeshBasicMaterial({ color: 0xe8eef2, transparent: true, opacity: 0.32 });
   const clouds = [];
-  // Mid clouds: clusters of shaded puffs drifting over the valley.
-  for (let i = 0; i < 26; i++) {
+  // Mid clouds: big clusters of shaded puffs drifting over the valley.
+  for (let i = 0; i < 30; i++) {
     const cluster = new THREE.Group();
     const n = int(rng, 3, 6);
     for (let j = 0; j < n; j++) {
       const puff = new THREE.Mesh(puffGeo, puffMat);
-      puff.position.set(range(rng, -18, 18), range(rng, -3, 4), range(rng, -10, 10));
-      const s = range(rng, 8, 20);
+      puff.position.set(range(rng, -26, 26), range(rng, -4, 5), range(rng, -14, 14));
+      const s = range(rng, 14, 30);
       puff.scale.set(s, s * 0.5, s * 0.7);
       cluster.add(puff);
     }
@@ -902,11 +1080,27 @@ function buildClouds(scene, rng) {
     group.add(cluster);
     clouds.push({ group: cluster, speed: range(rng, 1.5, 4) });
   }
-  // Low mist: wide soft sheets hugging the valley floor.
-  for (let i = 0; i < 14; i++) {
+  // Golden dawn bank: wide flat clusters low on the eastern horizon,
+  // bellies lit warm by the rising sun.
+  for (let i = 0; i < 7; i++) {
+    const cluster = new THREE.Group();
+    for (let j = 0; j < 4; j++) {
+      const puff = new THREE.Mesh(warmGeo, warmMat);
+      puff.position.set(range(rng, -50, 50), range(rng, -3, 4), range(rng, -14, 14));
+      const s = range(rng, 30, 55);
+      puff.scale.set(s, s * 0.32, s * 0.5);
+      cluster.add(puff);
+    }
+    cluster.position.set(range(rng, 900, 1900), range(rng, 130, 260), range(rng, -1200, 600));
+    group.add(cluster);
+    clouds.push({ group: cluster, speed: range(rng, 0.6, 1.4) });
+  }
+  // Low mist: wide soft sheets hugging the valley floor, denser and
+  // lower than v2 so the river winds through haze at dawn.
+  for (let i = 0; i < 22; i++) {
     const sheet = new THREE.Mesh(puffGeo, mistMat);
-    sheet.position.set(range(rng, -800, 800), range(rng, 12, 45), range(rng, -900, 900));
-    sheet.scale.set(range(rng, 90, 180), range(rng, 6, 12), range(rng, 40, 90));
+    sheet.position.set(range(rng, -800, 800), range(rng, 8, 38), range(rng, -900, 900));
+    sheet.scale.set(range(rng, 70, 140), range(rng, 6, 12), range(rng, 40, 90));
     group.add(sheet);
     clouds.push({ group: sheet, speed: range(rng, 1, 2.5) });
   }
@@ -916,7 +1110,7 @@ function buildClouds(scene, rng) {
     for (let j = 0; j < 4; j++) {
       const puff = new THREE.Mesh(puffGeo, puffMat);
       puff.position.set(range(rng, -40, 40), range(rng, -4, 6), range(rng, -20, 20));
-      const s = range(rng, 26, 48);
+      const s = range(rng, 34, 60);
       puff.scale.set(s, s * 0.4, s * 0.6);
       cluster.add(puff);
     }
@@ -1002,6 +1196,11 @@ export function buildWorld(scene, mission, course) {
   buildTerraces(scene);
   buildTrees(scene);
   buildBridge(scene);
+  buildTrail(scene, [[-480, 520], [-540, 350], [-590, 180], [-660, 60], [-730, 10]]);
+  buildTrail(scene, [[-500, -10], [-460, -150], [-360, -260], [-260, -300]]);
+  buildWaterfall(scene);
+  buildLodge(scene);
+  const windmill = buildWindmill(scene);
   buildVillage(scene);
   const runway = buildRunway(scene);
   const clouds = buildClouds(scene, rng);
@@ -1015,11 +1214,12 @@ export function buildWorld(scene, mission, course) {
   const bounce = new THREE.DirectionalLight(0x9fb8cc, 0.35);
   bounce.position.set(-1200, 300, 600);
   scene.add(bounce);
-  scene.add(new THREE.AmbientLight(0xbfd4e0, 0.55));
-  const hemi = new THREE.HemisphereLight(0xcfe0ee, 0x5a6a5a, 0.6);
+  scene.add(new THREE.AmbientLight(0xbfd4e0, 0.45));
+  const hemi = new THREE.HemisphereLight(0xcfe0ee, 0x5a6a5a, 0.65);
   scene.add(hemi);
-  // Mist: pale blue-grey fog for atmospheric depth.
-  scene.fog = new THREE.Fog(CFG.mistColor, 380, 2600);
+  // Mist: pale blue-grey fog for atmospheric depth. Nearer and
+  // denser than v2, so distant ridges fade into haze.
+  scene.fog = new THREE.Fog(CFG.mistColor, 450, 2800);
 
   // Rings from the mission course; beacons sit near the course.
   const rings = course.map((c, i) => buildRing(scene, c.x, c.y, c.z, c.radius, i, glowTex));
@@ -1048,8 +1248,9 @@ export function buildWorld(scene, mission, course) {
       speed: 48,
     },
     update(dt, t) {
-      // Clouds drift slowly; the approach lights chase toward the
-      // runway; unrestored beacons breathe gently.
+      // Clouds drift slowly; the windmill sails turn; the approach
+      // lights chase toward the runway; unrestored beacons breathe.
+      windmill.sails.rotation.z += dt * 0.5;
       for (const c of clouds.clouds) {
         c.group.position.x += c.speed * dt;
         if (c.group.position.x > 1400) c.group.position.x = -1400;

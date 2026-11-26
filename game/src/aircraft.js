@@ -1,13 +1,10 @@
-// LUU VAN 09: THE LAST SKYWAY - the LV-09 aircraft (v2 visual overhaul).
-// One clear job: build the light transport so it reads as the hero of
-// the game, not a bundle of bars. The fuselage is a sculpted lathe
-// (bulbous nose, cabin swell, tapered tail cone) with a belly fairing
-// and a dorsal fin; the wing and the T-tail stabiliser are extruded
-// planforms with rounded tips; the engines are capsule nacelles with
-// spinners, three-blade props and amber exhausts. Ivory-white body,
-// dark teal wings, cyan trim, amber lights, LV-09 decals and a cloud
-// logo. Forward is -Z; the chase camera sees the plane from a 3/4
-// rear angle, so the fuselage side and its markings are visible.
+// LUU VAN 09: THE LAST SKYWAY - the LV-09 aircraft (v4).
+// Build the light transport so it reads as the hero: a long sleek
+// lathe fuselage, ONE high wing with dihedral, two slim engines
+// under the wing, a T-tail, a wide flat canopy. Ivory body, light
+// teal wing, dark navy tail, cyan trim, amber lights, LV-09 decals.
+// Forward is -Z; the chase camera sees the plane from a 3/4 rear
+// angle, so the fuselage side and its markings are visible.
 import * as THREE from '../vendor/three.module.min.js';
 import { CFG } from './config.js';
 
@@ -19,22 +16,19 @@ function std(color, roughness = 0.4, metalness = 0.15) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness });
 }
 
-// A wing or stabiliser planform: span along X, chord along Z (leading
-// edge forward), rounded tips, slight taper. Built once, used for the
-// main wing and the T-tail stabiliser.
-function planform(span, rootChord, tipChord, thickness, material) {
+// A half wing: root at x=0, tip at x=side*half, for a wing with a
+// real dihedral. Two mirrored halves meet at the centreline, so the
+// wing reads as one elegant span, not a flat bar. Also used for the
+// T-tail stabiliser (two halves, no dihedral).
+function halfWing(span, rootChord, tipChord, thickness, material, side) {
   const half = span / 2;
   const rc = rootChord / 2;
   const tc = tipChord / 2;
   const s = new THREE.Shape();
-  s.moveTo(-half, -tc);
-  s.quadraticCurveTo(-half - 0.22, 0, -half, tc); // rounded left tip
-  s.lineTo(-0.4, rc); // leading edge to the root
-  s.quadraticCurveTo(0, rc + 0.06, 0.4, rc);
-  s.lineTo(half, tc); // leading edge to the right tip
-  s.quadraticCurveTo(half + 0.22, 0, half, -tc); // rounded right tip
-  s.lineTo(0.4, -rc); // trailing edge to the root
-  s.quadraticCurveTo(0, -rc - 0.06, -0.4, -rc);
+  s.moveTo(0, -rc);
+  s.lineTo(side * half, -tc); // trailing edge to the tip
+  s.quadraticCurveTo(side * (half + 0.22), 0, side * half, tc); // rounded tip
+  s.lineTo(0, rc); // leading edge back to the root
   s.closePath();
   const geo = new THREE.ExtrudeGeometry(s, {
     depth: thickness,
@@ -43,7 +37,7 @@ function planform(span, rootChord, tipChord, thickness, material) {
     bevelSize: 0.05,
     bevelSegments: 2,
   });
-  geo.rotateX(-Math.PI / 2); // planform y -> -z (leading edge forward), depth -> +y
+  geo.rotateX(-Math.PI / 2);
   geo.translate(0, -thickness / 2, 0);
   const mesh = new THREE.Mesh(geo, material);
   mesh.castShadow = false;
@@ -82,11 +76,11 @@ function makeMarkingTexture() {
   ctx.clearRect(0, 0, 1024, 256);
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#0e4d55';
-  ctx.font = '800 118px "Baloo 2", sans-serif';
-  ctx.fillText('LV-09', 30, 118);
+  ctx.font = '800 140px "Baloo 2", sans-serif';
+  ctx.fillText('LV-09', 24, 118);
   ctx.fillStyle = '#0891b2';
-  ctx.font = '800 96px "Baloo 2", sans-serif';
-  ctx.fillText('09', 560, 118);
+  ctx.font = '800 112px "Baloo 2", sans-serif';
+  ctx.fillText('09', 600, 118);
   // Small stylised cloud logo.
   ctx.fillStyle = '#22d3ee';
   ctx.beginPath();
@@ -134,100 +128,112 @@ export function buildAircraft(scene) {
   const amber = new THREE.MeshBasicMaterial({ color: CFG.amber });
   const dark = lam(0x4a5158); // prop blades: mid-grey so the spinning disc reads
 
-  // Fuselage: a sculpted lathe - rounded nose, cabin swell, tapered
-  // tail cone. Slightly flattened (wider than tall) for a modern
-  // commuter look. Nose (y=0) sits at -Z, tail tip at +Z.
+  // Fuselage: a long sculpted lathe - rounded nose, cabin swell,
+  // tapered tail cone. Longer and slimmer than v2 (8.4 m, max radius
+  // 0.78) for a sleek commuter silhouette, slightly flattened.
+  // Nose (y=0) sits at -Z, tail tip at +Z.
   const profile = [
-    [0.0, 0.0], [0.28, 0.22], [0.52, 0.7], [0.7, 1.35], [0.8, 2.1],
-    [0.85, 2.9], [0.83, 3.7], [0.74, 4.6], [0.6, 5.5], [0.44, 6.4],
-    [0.26, 7.1], [0.0, 7.7],
+    [0.0, 0.0], [0.26, 0.22], [0.48, 0.7], [0.64, 1.35], [0.74, 2.1],
+    [0.78, 2.9], [0.76, 3.7], [0.68, 4.6], [0.56, 5.6], [0.42, 6.6],
+    [0.26, 7.6], [0.0, 8.4],
   ];
   const pts = profile.map(([r, y]) => new THREE.Vector2(r, y));
   const fuselage = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), ivory);
   fuselage.rotation.x = Math.PI / 2;
   fuselage.scale.set(1, 1, 0.88); // flatten vertically (local z -> world y)
-  fuselage.position.z = -3.8;
+  fuselage.position.z = -4.2;
   plane.add(fuselage);
   // Rounded nose cap, slightly proud.
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.8, 20, 14), ivory);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.78, 20, 14), ivory);
   nose.scale.set(1, 0.88, 0.72);
-  nose.position.set(0, 0.02, -3.92);
+  nose.position.set(0, 0.02, -4.32);
   plane.add(nose);
   // Belly fairing: a smooth teal keel under the cabin that breaks the
   // tube look from below and from the rear three-quarter view.
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.85, 16, 12), teal);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.82, 16, 12), teal);
   belly.scale.set(0.62, 0.42, 2.1);
-  belly.position.set(0, -0.72, -0.3);
+  belly.position.set(0, -0.7, -0.3);
   plane.add(belly);
   // Dark anti-glare panel under the cockpit glass.
-  const glare = new THREE.Mesh(new THREE.SphereGeometry(0.6, 14, 10), tealDark);
+  const glare = new THREE.Mesh(new THREE.SphereGeometry(0.58, 14, 10), tealDark);
   glare.scale.set(0.9, 0.5, 1.3);
-  glare.position.set(0, 0.18, -3.1);
+  glare.position.set(0, 0.18, -3.5);
   plane.add(glare);
-  // Cockpit glass: a big glossy canopy, proud of the nose.
+  // Cockpit glass: a big wide glossy canopy, proud of the nose, so
+  // the flight deck reads from the side and the rear. Flat and wide
+  // like the EV-55 windshield, not a bubble.
   const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.72, 20, 14), glass);
-  canopy.scale.set(0.95, 0.62, 1.5);
-  canopy.position.set(0, 0.58, -2.4);
+  canopy.scale.set(1.12, 0.6, 1.6);
+  canopy.position.set(0, 0.6, -2.9);
   plane.add(canopy);
   // Cabin windows: one long glossy strip per side, a modern commuter.
   const winMat = new THREE.MeshPhongMaterial({ color: 0x16303e, shininess: 160, specular: 0x88aacc });
   for (const s of [-1, 1]) {
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 2.7), winMat);
-    strip.position.set(s * 0.84, 0.3, -0.55);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 2.9), winMat);
+    strip.position.set(s * 0.79, 0.3, -0.55);
     plane.add(strip);
   }
   // Cyan cheatline: a thin bright stripe along the fuselage that
   // catches the eye from the side and the rear.
   const stripe = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.86, 0.86, 4.6, 24, 1, true),
+    new THREE.CylinderGeometry(0.79, 0.79, 4.8, 24, 1, true),
     new THREE.MeshBasicMaterial({ color: CFG.trimCyan, transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
   );
   stripe.rotation.x = Math.PI / 2;
   stripe.scale.set(1, 1, 1);
-  stripe.position.set(0, -0.28, -0.9);
+  stripe.position.set(0, 0.05, -0.9);
   plane.add(stripe);
 
-  // High wing: extruded planform, dark teal, mounted on the cabin roof.
-  const wing = planform(11.5, 2.7, 1.5, 0.22, teal);
-  wing.position.set(0, 0.98, -0.35);
-  plane.add(wing);
-  // Wingtip fences and cyan tip lights.
+  // ONE main wing: two mirrored halves with a gentle dihedral, so the
+  // span reads as a single elegant wing, never a biplane. Longer and
+  // thinner than v2, with more taper toward the tips. The wing is a
+  // LIGHT teal (bright enough to read in shadow from above); the
+  // dark teal stays on the belly and winglets.
+  const wingMat = std(0x35a3b0, 0.45, 0.2);
+  const dihedral = 0.07; // about 4 degrees
   for (const s of [-1, 1]) {
-    const fence = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 1.2), tealLight);
-    fence.position.set(s * 5.72, 1.2, -0.35);
+    const half = halfWing(12.5, 2.6, 1.2, 0.18, wingMat, s);
+    half.position.set(0, 0.98, -0.35);
+    half.rotation.z = s * dihedral; // tip rises on both sides
+    plane.add(half);
+    // Wingtip fence, cyan tip light and upturned winglet, following
+    // the dihedral rise at the tip.
+    const tipY = 0.98 + 6.25 * Math.sin(dihedral);
+    const fence = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 1.1), tealLight);
+    fence.position.set(s * 6.22, tipY + 0.2, -0.35);
     plane.add(fence);
     const tipLight = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), cyan);
-    tipLight.position.set(s * 5.78, 0.98, -0.35);
+    tipLight.position.set(s * 6.28, tipY, -0.35);
     plane.add(tipLight);
-    // Winglet: a small upturned fin at each tip, chord matching the tip.
     const winglet = sweptFin(0.85, 0.9, 0.5, 0.1, tealLight);
-    winglet.position.set(s * 5.7, 0.95, -0.5);
+    winglet.position.set(s * 6.2, tipY - 0.05, -0.5);
     plane.add(winglet);
   }
 
-  // Two engines under the wings: capsule nacelles, intake rings,
+  // Two engines under the wings: slim capsule nacelles, intake rings,
   // spinner cones, three-blade props with cyan tips, amber exhausts.
+  // They hang from the wing on short pylons, clearly below the span.
   const propellers = [];
   const engineGlow = [];
   for (const s of [-1, 1]) {
-    const x = s * 3.4;
-    // Pylon joining the nacelle to the wing.
+    const x = s * 3.6;
+    // Pylon joining the nacelle to the wing underside.
     const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 1.4), teal);
-    pylon.position.set(x, 0.72, -0.6);
+    pylon.position.set(x, 0.78, -0.6);
     plane.add(pylon);
-    // Nacelle: a capsule, ivory with a teal belly.
-    const nacelle = new THREE.Mesh(new THREE.CapsuleGeometry(0.52, 1.5, 6, 14), ivory);
+    // Nacelle: a slim capsule, ivory with a teal belly.
+    const nacelle = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 1.9, 6, 14), ivory);
     nacelle.rotation.x = Math.PI / 2;
-    nacelle.position.set(x, 0.35, -0.6);
+    nacelle.position.set(x, 0.42, -0.6);
     plane.add(nacelle);
     // Intake ring at the front.
-    const intake = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.09, 8, 18), tealDark);
-    intake.position.set(x, 0.35, -1.62);
+    const intake = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.09, 8, 18), tealDark);
+    intake.position.set(x, 0.42, -1.85);
     plane.add(intake);
     // Spinner cone.
-    const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.55, 12), teal);
+    const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.55, 12), teal);
     spinner.rotation.x = -Math.PI / 2;
-    spinner.position.set(x, 0.35, -1.8);
+    spinner.position.set(x, 0.42, -2.0);
     plane.add(spinner);
     // Three-blade propeller with cyan tips.
     const blades = new THREE.Group();
@@ -242,7 +248,7 @@ export function buildAircraft(scene) {
       blade.rotation.z = (b / 3) * Math.PI * 2;
       blades.add(blade);
     }
-    blades.position.set(x, 0.35, -1.95);
+    blades.position.set(x, 0.42, -2.12);
     plane.add(blades);
     propellers.push(blades);
     // Translucent prop disc (the blur you see at speed).
@@ -250,36 +256,40 @@ export function buildAircraft(scene) {
       new THREE.CircleGeometry(1.45, 28),
       new THREE.MeshBasicMaterial({ color: 0xdfe8ec, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }),
     );
-    disc.position.set(x, 0.35, -1.95);
+    disc.position.set(x, 0.42, -2.12);
     plane.add(disc);
     plane.userData['disc' + s] = disc;
     // Amber exhaust glow at the rear of the nacelle.
     const glow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.26, 14),
+      new THREE.CircleGeometry(0.24, 14),
       new THREE.MeshBasicMaterial({ color: CFG.amber, transparent: true, opacity: 0.55 }),
     );
-    glow.position.set(x, 0.35, 0.5);
+    glow.position.set(x, 0.42, 0.7);
     plane.add(glow);
     engineGlow.push(glow);
   }
 
-  // T-tail: a swept fin with the stabiliser on top, plus the fin number.
-  const fin = sweptFin(2.7, 1.9, 1.0, 0.18, teal);
-  fin.position.set(0, 0.55, 2.35);
+  // T-tail: a taller swept fin with the stabiliser on top, plus the
+  // fin number. The tail is deep navy-teal (Ref: EV-55 dark tail),
+  // so the ivory body, teal wing and dark tail read as one livery.
+  const finDark = std(0x0e4a5c, 0.5, 0.2);
+  const fin = sweptFin(2.9, 2.1, 1.0, 0.18, finDark);
+  fin.position.set(0, 0.55, 2.6);
   plane.add(fin);
   // Dorsal fin ahead of the tail fin.
-  const dorsal = sweptFin(0.9, 1.5, 0.7, 0.12, teal);
-  dorsal.position.set(0, 0.6, 1.3);
+  const dorsal = sweptFin(0.9, 1.5, 0.7, 0.12, finDark);
+  dorsal.position.set(0, 0.6, 1.5);
   plane.add(dorsal);
-  const stab = planform(4.4, 1.2, 0.8, 0.16, teal);
-  stab.position.set(0, 3.15, 3.35);
+  const stab = new THREE.Group();
+  for (const s of [-1, 1]) stab.add(halfWing(4.4, 1.2, 0.8, 0.16, finDark, s));
+  stab.position.set(0, 3.35, 3.6);
   plane.add(stab);
   // Fin number "09" on both sides of the tail fin.
   const finTex = makeFinTexture();
   const finMat = new THREE.MeshBasicMaterial({ map: finTex, transparent: true, depthWrite: false });
   for (const s of [-1, 1]) {
     const num = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), finMat);
-    num.position.set(s * 0.12, 1.8, 3.4);
+    num.position.set(s * 0.12, 1.95, 3.65);
     num.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
     plane.add(num);
   }
@@ -287,16 +297,16 @@ export function buildAircraft(scene) {
   // the tail cone.
   for (const s of [-1, 1]) {
     const tl = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), amber);
-    tl.position.set(s * 2.2, 3.15, 3.35);
+    tl.position.set(s * 2.2, 3.35, 3.6);
     plane.add(tl);
   }
   const strobeBulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  strobeBulb.position.set(0, 0.15, 3.95);
+  strobeBulb.position.set(0, 0.15, 4.25);
   plane.add(strobeBulb);
   // Tail cone tip, ivory so the rear of the plane reads bright.
   const tailCone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 10), ivory);
   tailCone.rotation.x = Math.PI / 2;
-  tailCone.position.set(0, 0.1, 3.85);
+  tailCone.position.set(0, 0.1, 4.15);
   plane.add(tailCone);
 
   // Landing gear with fairings (spats), visible when slow or landing.
@@ -325,17 +335,21 @@ export function buildAircraft(scene) {
   gear.visible = false;
   plane.add(gear);
 
-  // Fuselage markings: LV-09 + 09 + cloud logo on both sides.
+  // Fuselage markings: LV-09 + 09 + cloud logo on both sides, large
+  // enough to read from the chase camera at 20 m.
   const tex = makeMarkingTexture();
   const decalMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
   for (const s of [-1, 1]) {
-    const decal = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.75), decalMat);
-    decal.position.set(s * 0.94, 0.12, -0.55);
+    const decal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9), decalMat);
+    decal.position.set(s * 0.88, 0.12, -0.55);
     // A slight yaw tucks the tail end in, following the fuselage taper.
     decal.rotation.y = s > 0 ? Math.PI / 2 + 0.025 : -Math.PI / 2 - 0.025;
     plane.add(decal);
   }
 
+  // The LV-09 is the hero: scale the whole aircraft up 25% so it
+  // fills the frame from the chase camera (see CFG chaseDistance).
+  plane.scale.setScalar(1.25);
   plane.userData = { ...plane.userData, propellers, engineGlow, strobeBulb, gear };
   scene.add(plane);
   return plane;

@@ -38,28 +38,30 @@ export const CFG = {
   landingPerfect: 500,
   landingGood: 250,
   timeBonusPerSec: 10,
-  // Camera (v2): pulled back, 3/4 rear view, plane ~15-22% of height.
-  // The lateral offset puts the camera on the plane's right side so
-  // the fuselage reads as a body with its LV-09 markings, not a circle.
-  chaseDistance: 23,
-  chaseHeight: 5.6,
-  chaseSide: 12, // metres to the right of the tail line
-  chaseLookAhead: 26,
+  // Camera (v4): closer chase, plane larger on screen. The lateral
+  // offset keeps the 3/4 rear view; the longer look-ahead keeps the
+  // waypoint ring ahead in frame. Height kept LOW so the chase sees
+  // the fuselage side and the LV-09 markings, not just the wing top.
+  chaseDistance: 25,
+  chaseHeight: 3.5,
+  chaseSide: 13, // metres to the right of the tail line
+  chaseLookAhead: 30,
   wideDistance: 32,
   wideHeight: 9,
-  camFov: 58,
+  camFov: 56,
   camBankTilt: 0.25, // how much the camera rolls with the plane
-  // Colours (v2 art direction)
-  skyTop: 0x2e6ea6, // deep teal-blue zenith
+  // Colours (v4 art direction)
+  skyTop: 0x1e5a94, // deep dawn blue zenith
   skyMid: 0x7fb6d6, // pale cyan middle
+  skyRose: 0xe8a58c, // rose band above the horizon at dawn
   skyHorizon: 0xf7d9a8, // warm peach horizon
-  skySunGlow: 0xffb45e, // warm glow around the sun
+  skySunGlow: 0xffa04e, // warm glow around the sun
   sunColor: 0xffe9b8, // pale gold sun disc
   mistColor: 0xd3dde4, // pale blue-grey mist / fog
-  rockColor: 0x9a8d7c, // limestone grey-brown, warm in the sun
-  rockDark: 0x6e6258,
-  rockSun: 0xc2a67e, // sunlit limestone
-  grassColor: 0x5f9e52, // valley meadow green
+  rockColor: 0x8b9096, // cool grey limestone, green tops above
+  rockDark: 0x5c666e,
+  rockSun: 0xc0a878, // sunlit limestone
+  grassColor: 0x55a04a, // valley meadow green, saturated
   meadowColor: 0x7fb069,
   fieldGold: 0xd9b36a,
   fieldGreen: 0x4e8a4a,
@@ -94,7 +96,7 @@ export const MISSIONS = [
     wind: 0,
     rings: 5,
     timeLimit: 240,
-    sun: { x: 1500, y: 620, z: -500, color: 0xffe3b0, intensity: 2.4 },
+    sun: { x: 1500, y: 460, z: -500, color: 0xffd9a0, intensity: 3.0 },
   },
   {
     id: 'wind-pass',

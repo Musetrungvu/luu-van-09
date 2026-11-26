@@ -16,7 +16,7 @@ import { createAudio } from './audio.js';
 import { getShot } from './shots.js';
 
 const params = new URLSearchParams(location.search);
-const shotName = params.get('shot');
+const shotName = params.get('shot') || (params.get('showcase') ? 'showcase' : null);
 const shotMode = !!shotName;
 const missionParam = Math.max(0, Math.min(4, parseInt(params.get('mission') || '0', 10)));
 
@@ -34,8 +34,9 @@ const camera = new THREE.PerspectiveCamera(CFG.camFov, window.innerWidth / windo
 
 // A warm fill light that rides with the camera: it lifts the rear
 // and the right flank of the LV-09, so the plane never reads as a
-// dark silhouette from the chase view, whatever the sun does.
-const fillLight = new THREE.DirectionalLight(0xfff2dd, 0.95);
+// dark silhouette from the chase view, whatever the sun does. Strong
+// enough in v4 that the ivory body catches the dawn and glows.
+const fillLight = new THREE.DirectionalLight(0xfff2dd, 1.3);
 scene.add(fillLight);
 scene.add(fillLight.target);
 
@@ -100,8 +101,9 @@ function updateCamera(dt, t) {
     // looking forward over it. The offset is in the plane's local
     // frame (via its quaternion) so banking and pitch cannot push the
     // camera inside the fuselage. The dashboard panel is DOM, so it
-    // stays visible at the bottom.
-    const localOffset = new THREE.Vector3(0, 1.25, -2.9);
+    // stays visible at the bottom. Offset sized for the v4 plane
+    // (25% larger, longer nose).
+    const localOffset = new THREE.Vector3(0, 1.5, -3.4);
     camPos.copy(p).add(localOffset.applyQuaternion(plane.quaternion));
     const localTarget = new THREE.Vector3(0, 0.9, -60);
     camTarget.copy(p).add(localTarget.applyQuaternion(plane.quaternion));
@@ -177,8 +179,8 @@ function applyWeather() {
     scene.fog = new THREE.Fog(0x8a97a3, 120, 1000);
     renderer.toneMappingExposure = 0.9;
   } else {
-    scene.fog = new THREE.Fog(CFG.mistColor, 380, 2600);
-    renderer.toneMappingExposure = 1.08;
+    scene.fog = new THREE.Fog(CFG.mistColor, 450, 2800);
+    renderer.toneMappingExposure = 1.05;
   }
 }
 applyWeather();
@@ -235,7 +237,8 @@ function buildMissionList() {
   MISSIONS.forEach((m, i) => {
     const btn = document.createElement('button');
     btn.className = 'mission-btn' + (i === missionIndex ? ' selected' : '') + (i < unlocked ? '' : ' locked');
-    btn.textContent = `${m.num}  ${m.name} — ${m.area}${i < unlocked ? '' : '  (locked)'}`;
+    btn.textContent = `${m.num}  ${m.name}`;
+    btn.title = `${m.name} - ${m.area}`;
     btn.addEventListener('click', () => selectMission(i));
     missionListEl.appendChild(btn);
   });
@@ -285,7 +288,7 @@ function startFlying() {
   if (reportEl) reportEl.style.display = 'none';
   resetPlane(planeState, world.spawn);
   startMission(mission, world, planeState);
-  hud.showMessage(`Mission ${missionDef.num}: ${missionDef.name} — ${missionDef.blurb}`, 4);
+  hud.showMessage(`Mission ${missionDef.num}: ${missionDef.name} - ${missionDef.blurb}`, 4);
 }
 
 function showReport() {
@@ -308,7 +311,7 @@ function showReport() {
   if (nextBtn) {
     const hasNext = mission.state === 'complete' && missionIndex + 1 < MISSIONS.length;
     nextBtn.style.display = hasNext ? 'inline-block' : 'none';
-    nextBtn.textContent = hasNext ? `NEXT MISSION — ${MISSIONS[missionIndex + 1].num} ${MISSIONS[missionIndex + 1].name}` : '';
+    nextBtn.textContent = hasNext ? `NEXT MISSION - ${MISSIONS[missionIndex + 1].num} ${MISSIONS[missionIndex + 1].name}` : '';
   }
 }
 
@@ -344,6 +347,7 @@ function applyShot() {
   updateCamera(1, 0);
   hud.update(planeState, mission, world, 0.016);
   if (titleEl) titleEl.style.display = 'none';
+  if (hudEl) hudEl.style.display = 'block'; // shots show the HUD
 }
 
 // --- Events -----------------------------------------------------------------------------------
@@ -365,7 +369,7 @@ function onFlightEvent(ev) {
 function onMissionEvent(ev) {
   if (ev === 'ring') {
     audio.ring();
-    hud.showMessage(`Ring ${mission.ringIndex}/${world.rings.length} — nice flying!`, 1.8);
+    hud.showMessage(`Ring ${mission.ringIndex}/${world.rings.length} - nice flying!`, 1.8);
   } else if (ev === 'beacon') {
     audio.beacon();
     hud.showMessage('BEACON RESTORED', 2.5);

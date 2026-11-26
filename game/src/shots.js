@@ -25,9 +25,10 @@ export const SHOTS = {
   },
   // Rings: banking toward the bridge-gorge ring, limestone cliffs on
   // both sides, the river far below, two beacons already restored.
-  // The plane sits ~110 m from the ring so the ring is large in frame.
+  // The plane sits ~170 m from the ring and near its height, so the
+  // ring frames above the dashboard instead of hiding behind it.
   rings: {
-    plane: { x: -540, y: 145, z: 60, heading: 0.55, pitch: -0.03, roll: -0.35, speed: 62, throttle: 0.75 },
+    plane: { x: -500, y: 130, z: 120, heading: 0.55, pitch: -0.03, roll: -0.35, speed: 62, throttle: 0.75 },
     camera: 'chase',
     ringsPassed: 3,
     beaconsRestored: 2,
@@ -57,6 +58,20 @@ export const SHOTS = {
     beaconsRestored: 1,
     score: 350,
     timeLeft: 170,
+    objective: 'Thread the rings, wake the beacons.',
+  },
+  // Showcase: the hero composition for the visual check. On final
+  // approach to the plateau runway with the last ring ahead, the
+  // river winding below to the left, the lodge ridge to the right,
+  // and the runway strip visible through the ring. HUD and console
+  // lit, cinematic dawn light. Use ?showcase=1 or ?shot=showcase.
+  showcase: {
+    plane: { x: 95, y: 185, z: -300, heading: -0.06, pitch: -0.02, roll: -0.08, speed: 55, throttle: 0.6 },
+    camera: 'chase',
+    ringsPassed: 4,
+    beaconsRestored: 2,
+    score: 900,
+    timeLeft: 120,
     objective: 'Thread the rings, wake the beacons.',
   },
 };
