@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LƯU VÂN 09: The Last Skyway</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-cam="chase">
+<canvas id="game"></canvas>
+
+<!-- HUD: top band (system, area, mission), top corners (alt/speed/heading),
+     centre waypoint, bottom dashboard panel. -->
+<div id="hud">
+  <div id="hud-top">
+    <div id="hud-left">
+      <div id="hud-system">FLIGHT SYSTEM LV-09</div>
+      <div id="hud-area">Morning Valley</div>
+      <div id="hud-mission">01 FIRST LIGHT</div>
+    </div>
+    <div id="hud-centre">
+      <div id="hud-waypoint">WAYPOINT 1/5 — NAV RING</div>
+      <div id="hud-dist">— m</div>
+    </div>
+    <div id="hud-right">
+      <div class="hud-stat"><span class="hud-stat-label">ALTITUDE</span><span class="hud-stat-value" id="hud-alt">0 m</span></div>
+      <div class="hud-stat"><span class="hud-stat-label">AIRSPEED</span><span class="hud-stat-value" id="hud-spd">0 km/h</span></div>
+      <div class="hud-stat"><span class="hud-stat-label">HEADING</span><span class="hud-stat-value" id="hud-hdg">000° N</span></div>
+    </div>
+  </div>
+  <div id="hud-top-right2">
+    <div id="hud-scorebox">SCORE <span id="hud-score">0</span></div>
+    <div id="hud-timer">04:00</div>
+  </div>
+
+  <div id="hud-cross">+</div>
+  <div id="hud-warn"></div>
+  <div id="hud-msg"></div>
+
+  <!-- Bottom dashboard: five round gauges, engine lights, radar, nav lights. -->
+  <div id="dashboard">
+    <div id="dash-gauges">
+      <div class="dash-gauge">
+        <div class="dial"><div class="needle" id="gauge-engine"></div><div class="dial-centre"></div></div>
+        <div class="dial-label">ENGINE</div>
+      </div>
+      <div class="dash-gauge">
+        <div class="dial"><div class="needle" id="gauge-alt"></div><div class="dial-centre"></div></div>
+        <div class="dial-label">ALT</div>
+      </div>
+      <div class="dash-gauge">
+        <div class="dial"><div class="needle" id="gauge-nav"></div><div class="dial-centre"></div></div>
+        <div class="dial-label">NAV</div>
+      </div>
+      <div class="dash-gauge">
+        <div class="dial"><div class="needle" id="gauge-fuel"></div><div class="dial-centre"></div></div>
+        <div class="dial-label">FUEL</div>
+      </div>
+      <div class="dash-gauge">
+        <div class="dial"><div class="needle" id="gauge-radio"></div><div class="dial-centre"></div></div>
+        <div class="dial-label">RADIO</div>
+      </div>
+    </div>
+    <div id="dash-mid">
+      <div id="eng-lights"><span class="eng-dot"></span><span class="eng-dot"></span><span class="eng-dot"></span><span class="eng-dot"></span><span class="eng-dot"></span></div>
+      <div id="hud-horizon-wrap"><div id="hud-horizon"></div><div id="hud-needle">▲</div></div>
+      <div id="nav-lights"><span class="nav-dot"></span><span class="nav-dot"></span><span class="nav-dot"></span></div>
+      <div id="dash-vspeed">V/S <span id="hud-vspeed">+0.0 m/s</span></div>
+    </div>
+    <div id="dash-radar">
+      <canvas id="hud-radar" width="140" height="140"></canvas>
+      <div class="dial-label">RADAR</div>
+    </div>
+  </div>
+</div>
+
+<!-- Cockpit frame: shown only in cockpit camera mode -->
+<div id="cockpit">
+  <div id="cockpit-frame"></div>
+</div>
+
+<!-- Title screen: the world is live behind it (no flat full-screen menu). -->
+<div id="title">
+  <div id="title-top">
+    <div id="title-system">FLIGHT SYSTEM LV-09</div>
+    <h1>LƯU VÂN 09</h1>
+    <div id="title-sub">THE LAST SKYWAY</div>
+    <p id="title-story">After the storm, the beacons went dark and the small airports were cut off. Fly the rings, wake the beacons, bring her home.</p>
+  </div>
+  <div id="title-bottom">
+    <div id="mission-list"></div>
+    <div id="title-buttons">
+      <button id="btn-start">START FLIGHT</button>
+      <button id="btn-log">FLIGHT LOG</button>
+      <button id="btn-settings">SETTINGS</button>
+    </div>
+    <p id="title-controls">W/S pitch &nbsp;•&nbsp; A/D bank &nbsp;•&nbsp; Arrows pitch / heading &nbsp;•&nbsp; Shift throttle up &nbsp;•&nbsp; Ctrl throttle down<br>
+    Space airbrake &nbsp;•&nbsp; C camera &nbsp;•&nbsp; R restart &nbsp;•&nbsp; Esc pause &nbsp;•&nbsp; Drag mouse to look</p>
+  </div>
+</div>
+
+<!-- Settings panel -->
+<div id="settings" style="display:none">
+  <h3>SETTINGS</h3>
+  <label>Volume <input type="range" id="vol" min="0" max="100" value="80"></label>
+  <button id="btn-mute">Mute / Unmute</button>
+  <label><input type="checkbox" id="mouse-heading"> Mouse steering (move the cursor to steer)</label>
+  <button id="btn-settings-close">Close</button>
+</div>
+
+<!-- Pause overlay -->
+<div id="pause" style="display:none">
+  <h2>PAUSED</h2>
+  <p>Press Esc to resume &nbsp;•&nbsp; R to restart the mission</p>
+</div>
+
+<!-- Flight report overlay -->
+<div id="report" style="display:none">
+  <div id="report-card">
+    <h2>FLIGHT REPORT</h2>
+    <div id="rep-msg">THE SKYWAY IS RESTORED.</div>
+    <div id="rep-grid">
+      <div class="rep-row"><span>Flight time</span><b id="rep-time">0:00</b></div>
+      <div class="rep-row"><span>Navigation accuracy</span><b id="rep-nav">0%</b></div>
+      <div class="rep-row"><span>Landing</span><b id="rep-landing">—</b></div>
+      <div class="rep-row"><span>Rings</span><b id="rep-rings">0/5</b></div>
+      <div class="rep-row"><span>Beacons restored</span><b id="rep-beacons">0/3</b></div>
+      <div class="rep-row"><span>Score</span><b id="rep-score">0</b></div>
+      <div class="rep-row"><span>Rating</span><b id="rep-rating">—</b></div>
+    </div>
+    <div id="report-buttons">
+      <button id="btn-next">NEXT MISSION</button>
+      <button id="btn-again">FLY AGAIN</button>
+      <button id="btn-menu">MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- End / crash overlay -->
+<div id="overlay" style="display:none">
+  <h2></h2>
+  <p></p>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
