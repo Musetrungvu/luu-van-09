@@ -35,6 +35,10 @@ html, body {
   pointer-events: none;
   color: #fff6e5;
   z-index: 5;
+  display: none; /* Hidden by default: the title screen must never show
+    the HUD. JS shows it (display:block) only when a flight starts,
+    so a slow or blocked script can never leave the HUD overlapping
+    the title. */
 }
 
 #hud-top {
