@@ -53,6 +53,10 @@ export function createInput(canvas) {
   window.addEventListener('mousemove', (e) => {
     if (state.dragging) {
       state.lookX += (e.clientX - lastX) * 0.003;
+      // Clamp the orbit: beyond ~69 deg the camera swings in front of
+      // the aircraft and the plane ends up behind the camera (invisible).
+      // The orbit may look to the side but must never pass the nose.
+      state.lookX = Math.max(-1.2, Math.min(1.2, state.lookX));
       state.lookY += (e.clientY - lastY) * 0.003;
       state.lookY = Math.max(-0.6, Math.min(0.9, state.lookY));
       lastX = e.clientX;
