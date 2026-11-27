@@ -38,9 +38,7 @@ html, body {
   display: block;
 }
 
-/* --- HUD ---------------------------------------------------------------- */
-/* Glass chips: a thin cyan hairline, a soft dark fill, clear hierarchy,
-   almost no text shadow - the aviation-interface look. */
+/* --- HUD: floating text, no cards. Slim v3 console. ---------------------- */
 #hud {
   position: fixed;
   inset: 0;
@@ -61,7 +59,7 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 12px 16px;
+  padding: 10px 14px;
 }
 
 #hud-left {
@@ -78,14 +76,14 @@ html, body {
 }
 
 #hud-area {
-  font-size: 23px;
+  font-size: 20px;
   font-weight: 800;
   color: #ffffff;
   line-height: 1.1;
 }
 
 #hud-mission {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 1px;
   color: #ffd166;
@@ -109,7 +107,7 @@ html, body {
 }
 
 #hud-dist {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
   color: #ffffff;
   line-height: 1;
@@ -117,8 +115,8 @@ html, body {
 
 #hud-compass {
   display: block;
-  width: 280px;
-  height: 26px;
+  width: 240px;
+  height: 22px;
   margin-top: 2px;
 }
 
@@ -189,7 +187,7 @@ html, body {
 }
 
 .hud-stat-value {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
   color: #ffffff;
   line-height: 1.1;
@@ -197,7 +195,7 @@ html, body {
 
 #hud-top-right2 {
   position: absolute;
-  top: 104px;
+  top: 96px;
   right: 16px;
   display: flex;
   flex-direction: column;
@@ -209,20 +207,14 @@ html, body {
   font-size: 13px;
   font-weight: 800;
   color: #ffd166;
-  background: rgba(8, 28, 36, 0.4);
-  border: 1px solid rgba(255, 209, 102, 0.3);
-  border-radius: 999px;
-  padding: 2px 10px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }
 
 #hud-timer {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 800;
   color: #fff;
-  background: rgba(8, 28, 36, 0.4);
-  border: 1px solid rgba(34, 211, 238, 0.25);
-  border-radius: 999px;
-  padding: 2px 12px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }
 
 #hud-cross {
@@ -272,40 +264,37 @@ html, body {
   border: 1px solid rgba(34, 211, 238, 0.6);
 }
 
-/* --- Bottom console: a compact cockpit panel with shape and depth -------- */
-/* It sits fully inside the viewport (bottom margin, all corners
-   rounded) - never cropped. An amber glareshield strip runs along
-   its top edge; the body is deep teal with a soft inner glow. */
+/* --- Bottom console: slim v3 strip, quiet glow, never cropped. ---------- */
 #dashboard {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
   bottom: 10px;
-  width: min(680px, 92%);
+  width: min(520px, 94%);
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 8px 14px 9px;
-  background: linear-gradient(180deg, rgba(16, 52, 62, 0.88), rgba(8, 26, 34, 0.93));
-  border: 1px solid rgba(34, 211, 238, 0.4);
-  border-radius: 18px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45), 0 0 26px rgba(34, 211, 238, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  padding: 6px 12px 7px;
+  background: linear-gradient(180deg, rgba(16, 52, 62, 0.82), rgba(8, 26, 34, 0.9));
+  border: 1px solid rgba(34, 211, 238, 0.32);
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 #dash-shield {
   position: absolute;
-  left: 22px;
-  right: 22px;
+  left: 16px;
+  right: 16px;
   top: 0;
-  height: 5px;
+  height: 3px;
   border-radius: 0 0 4px 4px;
   background: linear-gradient(90deg, transparent, rgba(255, 179, 0, 0.85) 18%, rgba(255, 209, 102, 0.9) 50%, rgba(255, 179, 0, 0.85) 82%, transparent);
 }
 
 #dash-gauges {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 
 .dash-gauge {
@@ -317,12 +306,12 @@ html, body {
 
 .dial {
   position: relative;
-  width: 46px;
-  height: 46px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: radial-gradient(circle at 50% 35%, #2b3a4a, #0f1a22 75%);
-  border: 2px solid rgba(34, 211, 238, 0.7);
-  box-shadow: 0 0 14px rgba(34, 211, 238, 0.35), inset 0 0 12px rgba(0, 0, 0, 0.6);
+  border: 1.5px solid rgba(34, 211, 238, 0.6);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.22), inset 0 0 8px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
 
@@ -337,9 +326,9 @@ html, body {
   position: absolute;
   left: 50%;
   bottom: 50%;
-  width: 3px;
-  height: 18px;
-  margin-left: -1.5px;
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
   background: #ffb300;
   border-radius: 2px;
   transform-origin: 50% 100%;
@@ -352,17 +341,17 @@ html, body {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 9px;
-  height: 9px;
-  margin: -4.5px 0 0 -4.5px;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
   border-radius: 50%;
   background: #f5efe0;
-  box-shadow: 0 0 8px rgba(245, 239, 224, 0.8);
+  box-shadow: 0 0 6px rgba(245, 239, 224, 0.8);
   z-index: 2;
 }
 
 .dial-label {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 2px;
   color: #22d3ee;
@@ -372,18 +361,18 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 #hud-horizon-wrap {
   position: relative;
-  width: 110px;
-  height: 62px;
-  border-radius: 10px;
+  width: 88px;
+  height: 48px;
+  border-radius: 8px;
   overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.5);
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
   background: linear-gradient(#4fc3f7 0 50%, #8d6e63 50% 100%);
-  box-shadow: 0 0 14px rgba(79, 195, 247, 0.3);
+  box-shadow: 0 0 8px rgba(79, 195, 247, 0.25);
 }
 
 #hud-horizon {
@@ -395,25 +384,30 @@ html, body {
 #hud-needle {
   position: absolute;
   left: 50%;
-  top: 4px;
+  top: 3px;
   transform: translateX(-50%);
-  font-size: 14px;
+  font-size: 12px;
   color: #ffb300;
   text-shadow: 0 1px 3px #000;
 }
 
 #dash-vspeed {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   color: #bfefff;
 }
 
 #dash-lights {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-  align-items: flex-start;
+  flex-direction: row;
+  gap: 12px;
+  align-items: center;
 }
+
+/* GEAR / LAND lamps are dropped from the slim console: the runway
+   shot already reads the landing from the strip and the HUD state.
+   hud.js still updates them, so this is a pure presentation cut. */
+#dash-lights .light-row:last-child { display: none; }
 
 .light-row {
   display: flex;
@@ -422,7 +416,7 @@ html, body {
 }
 
 .light-label {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 1px;
   color: rgba(191, 239, 255, 0.8);
@@ -434,8 +428,8 @@ html, body {
 }
 
 .eng-dot, .nav-dot {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: #33424a;
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -452,14 +446,14 @@ html, body {
 }
 
 .status-lamp {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 1px;
   color: rgba(255, 255, 255, 0.55);
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 4px;
-  padding: 1px 6px;
+  padding: 1px 5px;
 }
 
 .status-lamp.on {
@@ -473,11 +467,11 @@ html, body {
 
 #hud-radar {
   display: block;
-  width: 76px;
-  height: 76px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
-  border: 2px solid rgba(34, 211, 238, 0.6);
-  box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
+  border: 1.5px solid rgba(34, 211, 238, 0.6);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.3);
   background: #0b2b33;
 }
 
@@ -493,7 +487,7 @@ body[data-cam="cockpit"] #dashboard { display: none; }
   pointer-events: none;
   background:
     radial-gradient(ellipse at 50% 42%, transparent 52%, rgba(8, 26, 34, 0.45) 100%),
-    linear-gradient(rgba(11, 43, 51, 0.35), transparent 10%),
+    linear-gradient(rgba(11, 43, 51, 0.22), transparent 10%),
     linear-gradient(90deg, rgba(11, 43, 51, 0.4) 0 2%, transparent 7%),
     linear-gradient(-90deg, rgba(11, 43, 51, 0.4) 0 2%, transparent 7%);
 }
@@ -503,7 +497,7 @@ body[data-cam="cockpit"] #dashboard { display: none; }
   left: 0;
   right: 0;
   bottom: 0;
-  height: 96px;
+  height: 70px;
   z-index: 6;
   pointer-events: none;
   background:

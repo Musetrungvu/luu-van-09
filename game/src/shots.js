@@ -1,4 +1,4 @@
-// LUU VAN 09: THE LAST SKYWAY - screenshot presets (v2).
+// LUU VAN 09: THE LAST SKYWAY - screenshot presets (v3).
 // One clear job: put the plane, the camera and the world into a
 // deterministic, beautiful pose for each named screenshot, so the
 // maker can capture the exact frames the judge wants to see.
@@ -8,28 +8,31 @@
 // sets window.__shotReady. Every shot must show: chase/cockpit view
 // with the LV-09 visible, recognisable terrain with depth, the lit
 // console, a ring or the runway ahead, and HUD alt/speed/heading.
-// v2 camera: pulled back to 21 m with a 3/4 right-side offset, so the
-// poses sit a little further from their targets than in v1.
+// v3 framing: rule of thirds with leading space toward the target,
+// the aircraft off-centre, one large ring ahead, a landmark beyond.
 export const SHOTS = {
-  // Cover: chase view, the LV-09 in 3/4 rear view centre-frame, the
-  // village ring ahead with the village and windmill on the banks,
-  // the river winding below, hazy ridges beyond, HUD and console
-  // lit. The hero: a place you remember, not just terrain.
+  // Cover: the destination in one frame. The LV-09 flies north up
+  // the approach corridor toward final ring 5, the runway strip and
+  // its approach lights on the bluff beyond it, hazy ridges behind.
+  // Rule of thirds: the plane sits left, the ring centre-right, the
+  // runway past the ring, the valley floor below for depth.
   cover: {
-    plane: { x: -250, y: 145, z: 750, heading: 0.57, pitch: 0.0, roll: -0.06, speed: 52, throttle: 0.62 },
+    plane: { x: 52, y: 168, z: -395, heading: -0.02, pitch: -0.02, roll: -0.08, speed: 55, throttle: 0.6 },
     camera: 'chase',
-    ringsPassed: 2,
-    beaconsRestored: 0,
-    score: 0,
-    timeLeft: 210,
+    ringsPassed: 4,
+    beaconsRestored: 2,
+    score: 1200,
+    timeLeft: 100,
     objective: 'Thread the rings, wake the beacons.',
   },
-  // Rings: banking toward the bridge-gorge ring, limestone cliffs on
-  // both sides, the river far below, two beacons already restored.
-  // The plane sits ~170 m from the ring and near its height, so the
-  // ring frames above the dashboard instead of hiding behind it.
+  // Rings: the plane flies east of the gorge line and banks right
+  // toward the bridge-gorge ring, so the ring sits clear in the
+  // right third, off the wing and the tail, with the bridge spanning
+  // the gorge below it and the river far below. Two beacons already
+  // restored. The plane stays high (y 130) so the chase camera
+  // clears the hilltop and stays out of the low cloud puffs.
   rings: {
-    plane: { x: -500, y: 130, z: 120, heading: 0.55, pitch: -0.03, roll: -0.35, speed: 62, throttle: 0.75 },
+    plane: { x: -560, y: 130, z: 120, heading: 0.55, pitch: -0.02, roll: 0.22, speed: 62, throttle: 0.75 },
     camera: 'chase',
     ringsPassed: 3,
     beaconsRestored: 2,
@@ -61,15 +64,13 @@ export const SHOTS = {
     timeLeft: 170,
     objective: 'Thread the rings, wake the beacons.',
   },
-  // Showcase: the hero composition for the visual check. Straight
-  // down the bridge gorge toward ring 4, only ~200 m out so the
-  // ring reads LARGE: the LV-09 in 3/4 rear view, the big ring
-  // centred ahead, the bridge spanning the gorge below it, the
-  // river winding through the cliffs, the waterfall just past the
-  // ring. HUD compact, console lit, cinematic dawn light. Use
-  // ?showcase=1 or ?shot=showcase.
+  // Showcase: the hero frame. The plane banks gently toward ring 4
+  // with the nose eased a touch west, so the ring sits right of
+  // centre with leading space from the plane, the bridge spans the
+  // gorge below it, the river winds through the cliffs, the
+  // waterfall just past the ring. HUD compact, console lit.
   showcase: {
-    plane: { x: -620, y: 150, z: 200, heading: 0, pitch: -0.02, roll: -0.06, speed: 55, throttle: 0.6 },
+    plane: { x: -620, y: 144, z: 185, heading: 0.06, pitch: -0.02, roll: -0.18, speed: 55, throttle: 0.6 },
     camera: 'chase',
     ringsPassed: 3,
     beaconsRestored: 2,

@@ -1,9 +1,5 @@
-// LUU VAN 09: THE LAST SKYWAY - main loop, camera, states and rendering.
-// One clear job: own the frame: step input, physics and missions,
-// move the camera, draw the world, and keep the HUD honest.
-// The title screen is not a flat menu: the world is live behind it,
-// the LV-09 flying through cloud and mountain, and START FLIGHT zooms
-// the camera to the aircraft and enters gameplay fast.
+
+
 import * as THREE from '../vendor/three.module.min.js';
 import { CFG, TEXT, MISSIONS } from './config.js';
 import { buildWorld, terrainHeight, restoreBeacon, rebuildCourse } from './world.js';
@@ -20,7 +16,6 @@ const shotName = params.get('shot') || (params.get('showcase') ? 'showcase' : nu
 const shotMode = !!shotName;
 const missionParam = Math.max(0, Math.min(4, parseInt(params.get('mission') || '0', 10)));
 
-// --- Renderer ---------------------------------------------------------------
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -28,19 +23,36 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(CFG.camFov, window.innerWidth / window.innerHeight, 0.5, 7000);
 
-// A warm fill light that rides with the camera: it lifts the rear
-// and the right flank of the LV-09, so the plane never reads as a
-// dark silhouette from the chase view, whatever the sun does. Strong
-// enough in v4 that the ivory body catches the dawn and glows.
 const fillLight = new THREE.DirectionalLight(0xfff2dd, 1.3);
 scene.add(fillLight);
 scene.add(fillLight.target);
 
-// --- Persistence (unlocked missions) -------------------------------------------
+// Fake contact shadow: a soft radial blob on the ground under the
+// plane, strongest on landing and fading out as it climbs.
+const shadowCanvas = document.createElement('canvas');
+shadowCanvas.width = 128;
+shadowCanvas.height = 128;
+const sctx = shadowCanvas.getContext('2d');
+const sgrad = sctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+sgrad.addColorStop(0, 'rgba(0,0,0,0.55)');
+sgrad.addColorStop(0.6, 'rgba(0,0,0,0.28)');
+sgrad.addColorStop(1, 'rgba(0,0,0,0)');
+sctx.fillStyle = sgrad;
+sctx.fillRect(0, 0, 128, 128);
+const contactShadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(1, 1),
+  new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }),
+);
+contactShadow.rotation.x = -Math.PI / 2;
+contactShadow.renderOrder = 1;
+scene.add(contactShadow);
+
 let unlocked = 1;
 try {
   unlocked = Math.max(1, parseInt(localStorage.getItem('lv09-unlocked') || '1', 10));
@@ -51,11 +63,10 @@ function saveUnlocked() {
   try {
     localStorage.setItem('lv09-unlocked', String(unlocked));
   } catch (e) {
-    /* file:// or private mode - unlocks live in memory only */
+
   }
 }
 
-// --- World, plane, systems ------------------------------------------------------
 let missionIndex = shotMode ? 0 : missionParam;
 let missionDef = MISSIONS[missionIndex];
 let course = missionCourse(missionIndex);
@@ -67,10 +78,7 @@ const audio = createAudio();
 const mission = createMission(missionIndex, unlocked);
 const planeState = createPlaneState(world.spawn);
 
-// --- Camera ---------------------------------------------------------------------
-// Three modes: CHASE (default), WIDE, COCKPIT. Smooth motion: tilt on
-// bank, pull back on speed, slight shake in wind, close in on landing.
-let camMode = 'chase'; // chase | wide | cockpit
+let camMode = 'chase';
 const camPos = new THREE.Vector3();
 const camTarget = new THREE.Vector3();
 const camLook = new THREE.Vector3();
@@ -85,8 +93,28 @@ function updateCamera(dt, t) {
   const fwd = new THREE.Vector3(-sh * cp, sp, -ch * cp);
   const right = new THREE.Vector3(ch, 0, -sh);
   const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
+  const speedT = Math.max(0, Math.min(1, planeState.speed / CFG.maxSpeed));
+  const wantFov = camMode === 'cockpit' ? CFG.camFov : CFG.camFov + speedT * 6;
+  camera.fov += (wantFov - camera.fov) * Math.min(1, 2 * dt);
+  camera.updateProjectionMatrix();
+  if (world.sun && world.sunDir) {
+    world.sun.position.copy(p).addScaledVector(world.sunDir, 1400);
+    world.sun.target.position.copy(p);
+  }
+  if (world.clouds.farMesh) {
+    world.clouds.farMesh.position.x = camera.position.x;
+    world.clouds.farMesh.position.z = camera.position.z;
+  }
+  if (!world._env && world.sky && world.sky.sky) {
+    world._env = true;
+    const pm = new THREE.PMREMGenerator(renderer);
+    const s2 = new THREE.Scene();
+    s2.add(world.sky.sky.clone());
+    scene.environment = pm.fromScene(s2, 0.04, 0.1, 4000).texture;
+    scene.environmentIntensity = 1.0;
+    pm.dispose();
+  }
 
-  // Wind shake: a little tremble when the wind is up.
   const wind = missionDef.wind || 0;
   camShake = Math.max(0, camShake - dt * 2);
   const shakeAmp = wind * 0.12 + (planeState.speed > 70 ? 0.06 : 0);
@@ -97,34 +125,26 @@ function updateCamera(dt, t) {
   );
 
   if (camMode === 'cockpit') {
-    // Sit in the cockpit: above the canopy and just behind the nose,
-    // looking forward over it. The offset is in the plane's local
-    // frame (via its quaternion) so banking and pitch cannot push the
-    // camera inside the fuselage. The dashboard panel is DOM, so it
-    // stays visible at the bottom. Offset sized for the v4 plane
-    // (25% larger, longer nose).
+
     const localOffset = new THREE.Vector3(0, 1.5, -3.4);
     camPos.copy(p).add(localOffset.applyQuaternion(plane.quaternion));
     const localTarget = new THREE.Vector3(0, 0.9, -60);
     camTarget.copy(p).add(localTarget.applyQuaternion(plane.quaternion));
-    camera.position.lerp(camPos, Math.min(1, 18 * dt));
-    camLook.lerp(camTarget, Math.min(1, 18 * dt));
+    camera.position.lerp(camPos, 1 - Math.exp(-18 * dt));
+    camLook.lerp(camTarget, 1 - Math.exp(-18 * dt));
     camera.lookAt(camLook);
     camera.rotation.z += planeState.roll * 0.3;
   } else {
-    // Chase / Wide (v2): pulled back and offset to the plane's right,
-    // a 3/4 rear view. The fuselage reads as a body with its LV-09
-    // markings, the wing spans the frame, and the ring or runway ahead
-    // stays in view. Slower easing gives the camera real inertia.
+
     const dist = camMode === 'wide' ? CFG.wideDistance : CFG.chaseDistance;
     const height = camMode === 'wide' ? CFG.wideHeight : CFG.chaseHeight;
     const side = camMode === 'wide' ? CFG.chaseSide * 1.4 : CFG.chaseSide;
-    // Pull back a little more at high speed.
+
     const speedPull = (planeState.speed / CFG.maxSpeed) * 3;
     const back = new THREE.Vector3().copy(fwd).multiplyScalar(-(dist + speedPull));
-    // Close in when landing (low and slow over the runway).
+
     const landingClose = planeState.onGround ? 0.55 : 1;
-    // Mouse look orbits the camera around the plane (view only).
+
     const look = input.state.lookX;
     const orbit = new THREE.Vector3().copy(right).multiplyScalar(Math.sin(look) * dist * 0.55);
     const lift = Math.cos(look) * 1;
@@ -135,41 +155,43 @@ function updateCamera(dt, t) {
       .add(orbit)
       .addScaledVector(up, height + input.state.lookY * 4)
       .add(shake);
-    // Keep the camera out of the terrain.
+
     const minY = terrainHeight(desired.x, desired.z) + 3;
     if (desired.y < minY) desired.y = minY;
-    camera.position.lerp(desired, Math.min(1, 5 * dt));
+    camera.position.lerp(desired, 1 - Math.exp(-5 * dt));
     camTarget.copy(p).addScaledVector(fwd, CFG.chaseLookAhead);
-    camLook.lerp(camTarget, Math.min(1, 9 * dt));
+    const nextRing = world.rings[mission.ringIndex];
+    if (nextRing && !nextRing.passed) camTarget.lerp(nextRing.position, 0.1);
+    camLook.lerp(camTarget, 1 - Math.exp(-9 * dt));
     camera.lookAt(camLook);
     camera.rotation.z += planeState.roll * CFG.camBankTilt;
   }
 
-  // The fill light rides just behind and above the camera, aimed at
-  // the plane, so the chase view is always readable.
   fillLight.position.copy(camera.position).add(new THREE.Vector3(0, 14, 0));
   fillLight.target.position.copy(p);
+  const groundY = terrainHeight(p.x, p.z);
+  const alt = Math.max(0, p.y - groundY);
+  const cs = Math.min(1, alt / 60);
+  contactShadow.position.set(p.x, groundY + 0.4, p.z);
+  contactShadow.rotation.z = planeState.heading;
+  contactShadow.scale.set(9 + cs * 10, 15 + cs * 18, 1);
+  contactShadow.material.opacity = 0.55 * (1 - cs);
 }
 
-// --- Plane mesh pose --------------------------------------------------------------
 const planeQuat = new THREE.Quaternion();
 const euler = new THREE.Euler();
 function updatePlaneMesh(dt, t) {
   plane.position.copy(planeState.pos);
-  // Heading 0 = north (-Z). Three.js yaw: rotate around Y.
+
   euler.set(-planeState.pitch, planeState.heading, planeState.roll, 'YXZ');
   planeQuat.setFromEuler(euler);
   plane.quaternion.slerp(planeQuat, Math.min(1, 14 * dt));
   updatePropeller(plane, dt, planeState.throttle);
   updateLights(plane, t);
-  // Gear down when slow or on the ground.
+
   setGear(plane, planeState.onGround || planeState.speed < 32);
 }
 
-// --- Weather ------------------------------------------------------------------------
-// CLEAR: bright morning. MIST: pale fog, softer light. STORM: dark
-// clouds, stronger fog, wind shake. Weather changes colour, contrast
-// and particles - no complex simulation.
 function applyWeather() {
   const w = missionDef.weather;
   if (w === 'MIST') {
@@ -179,16 +201,12 @@ function applyWeather() {
     scene.fog = new THREE.Fog(0x8a97a3, 120, 1000);
     renderer.toneMappingExposure = 0.9;
   } else {
-    scene.fog = new THREE.Fog(CFG.mistColor, 450, 2800);
+    scene.fog = new THREE.Fog(CFG.mistColor, 380, 2600);
     renderer.toneMappingExposure = 1.05;
   }
 }
 applyWeather();
 
-// --- Title attract mode ---------------------------------------------------------------
-// The world is live behind the title: the LV-09 flies a gentle circle
-// over the valley on autopilot while the player reads the title. High
-// enough to stay above the peaks, centred on the valley.
 let titleT = 0;
 let prevTitleHeading = 0;
 function updateTitleFlight(dt) {
@@ -201,7 +219,7 @@ function updateTitleFlight(dt) {
   const z = cz + r * Math.sin(a);
   const y = 260 + 10 * Math.sin(a * 2);
   planeState.pos.set(x, y, z);
-  // Heading from the path tangent.
+
   const tx = -r * Math.sin(a);
   const tz = r * Math.cos(a);
   const heading = Math.atan2(-tx, -tz);
@@ -210,14 +228,13 @@ function updateTitleFlight(dt) {
   while (dh < -Math.PI) dh += Math.PI * 2;
   prevTitleHeading = heading;
   planeState.heading = heading;
-  // Gentle bank into the turn, from the turn rate.
+
   planeState.roll += (Math.max(-0.4, Math.min(0.4, dh * 8)) - planeState.roll) * Math.min(1, 2 * dt);
   planeState.pitch = 0;
   planeState.speed = 48;
   planeState.throttle = 0.55;
 }
 
-// --- Title / states ---------------------------------------------------------------------
 const titleEl = document.getElementById('title');
 const hudEl = document.getElementById('hud');
 const overlayEl = document.getElementById('overlay');
@@ -225,11 +242,11 @@ const pauseEl = document.getElementById('pause');
 const reportEl = document.getElementById('report');
 const settingsEl = document.getElementById('settings');
 const missionListEl = document.getElementById('mission-list');
-let state = shotMode ? 'flying' : 'title'; // title | flying | paused | complete | failed
+let state = shotMode ? 'flying' : 'title';
 let crashTimer = 0;
 let endTimer = 0;
 let shotReadyFired = false;
-let startZoom = 0; // a short camera zoom when START FLIGHT is pressed
+let startZoom = 0;
 
 function buildMissionList() {
   if (!missionListEl) return;
@@ -250,8 +267,7 @@ function selectMission(i) {
   missionIndex = i;
   missionDef = MISSIONS[i];
   course = missionCourse(i);
-  // Rebuild the rings for the new course and re-apply the weather.
-  // Reuse the world's glow texture so the new rings match the old ones.
+
   world.rings = rebuildCourse(scene, world.rings, course, world.glowTex);
   applyWeather();
   mission.index = i;
@@ -280,7 +296,7 @@ function showTitle() {
 function startFlying() {
   audio.ensure();
   state = 'flying';
-  startZoom = 1.2; // zoom the camera to the aircraft
+  startZoom = 1.2;
   if (titleEl) titleEl.style.display = 'none';
   if (hudEl) hudEl.style.display = 'block';
   if (overlayEl) overlayEl.style.display = 'none';
@@ -315,9 +331,6 @@ function showReport() {
   }
 }
 
-// --- Shot mode ----------------------------------------------------------------------------
-// Deterministic poses for the screenshots. The plane is placed, the
-// mission is staged, a few frames render, then window.__shotReady = true.
 function applyShot() {
   const s = getShot(shotName);
   planeState.pos.set(s.plane.x, s.plane.y, s.plane.z);
@@ -342,15 +355,14 @@ function applyShot() {
     if (i < s.beaconsRestored) restoreBeacon(world.beacons[i], world.runway.position);
   }
   mission.beaconsRestored = s.beaconsRestored;
-  // Snap the camera so the first frame is already composed.
+
   updatePlaneMesh(0.016, 0);
   updateCamera(1, 0);
   hud.update(planeState, mission, world, 0.016);
   if (titleEl) titleEl.style.display = 'none';
-  if (hudEl) hudEl.style.display = 'block'; // shots show the HUD
+  if (hudEl) hudEl.style.display = 'block';
 }
 
-// --- Events -----------------------------------------------------------------------------------
 function onFlightEvent(ev) {
   if (ev === 'crash') {
     audio.crash();
@@ -389,7 +401,6 @@ function onMissionEvent(ev) {
   }
 }
 
-// --- Main loop ----------------------------------------------------------------------------------
 let last = performance.now();
 let elapsed = 0;
 let frames = 0;
@@ -403,7 +414,6 @@ function frame(now) {
 
   input.update();
 
-  // One-shot keys.
   if (input.wasPressed('Enter')) {
     if (state === 'title') startFlying();
     else if (state === 'complete' || state === 'failed') {
@@ -416,7 +426,7 @@ function frame(now) {
       if (reportEl) reportEl.style.display = 'none';
       startFlying();
     } else if (state === 'flying') {
-      startFlying(); // quick restart
+      startFlying();
     }
   }
   if (input.wasPressed('c') || input.wasPressed('C')) {
@@ -451,11 +461,10 @@ function frame(now) {
     if (endTimer <= 0) {
       showReport();
       state = state === 'complete' ? 'complete' : 'failed';
-      endTimer = 9999; // wait on the report screen
+      endTimer = 9999;
     }
   }
 
-  // World animation: clouds drift, rings pulse, particles fly.
   world.update(dt, elapsed);
   updatePlaneMesh(dt, elapsed);
   updateCamera(dt, elapsed);
@@ -464,7 +473,6 @@ function frame(now) {
   renderer.render(scene, camera);
   input.endFrame();
 
-  // Screenshot mode: signal readiness after a few settled frames.
   if (shotMode && !shotReadyFired && frames >= 6) {
     shotReadyFired = true;
     window.__shotReady = true;
@@ -478,7 +486,6 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// Buttons on the title and report screens.
 const btnStart = document.getElementById('btn-start');
 if (btnStart) btnStart.addEventListener('click', startFlying);
 const btnMenu = document.getElementById('btn-menu');
@@ -510,17 +517,14 @@ if (muteBtn) muteBtn.addEventListener('click', () => audio.setMuted(!audio.isMut
 const mouseToggle = document.getElementById('mouse-heading');
 if (mouseToggle) mouseToggle.addEventListener('change', (e) => { input.state.mouseHeading = e.target.checked; });
 
-// Debug handle for automated play-testing (not part of the game UI).
 window.__lv09 = { planeState, mission, world, input };
 
-// Boot.
 if (shotMode) {
   applyShot();
   state = 'flying';
 } else {
   showTitle();
-  // Snap the camera to the attract-mode plane on load, so the title
-  // opens on the aircraft instead of converging from far away.
+
   updateTitleFlight(0.016);
   updatePlaneMesh(0.016, 0);
   updateCamera(1, 0);
