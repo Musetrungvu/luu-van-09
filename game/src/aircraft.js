@@ -174,15 +174,17 @@ export function buildAircraft(scene) {
   plane.add(lathePart(profPts(2.0, 6.0, 0.01), 8, teal, -0.5, 1.0, false));
 
   // ONE lofted wing: real airfoil sections, taper, sweep, dihedral.
-  // The root sits just on the fuselage crown; the tips rise 4 deg.
+  // The root is sunk INTO the fuselage crown (yBase 0.60, below the
+  // crown at ~0.70) so the wing grows out of the body instead of
+  // resting on top of it; the tips rise 4 deg.
   const wingMat = std(0x2a9db5, 0.45, 0.2);
   wingMat.emissive = new THREE.Color(0x0a3a42);
   wingMat.emissiveIntensity = 0.35;
   wingMat.side = THREE.DoubleSide;
   const dihedral = 0.07;
   for (const s of [-1, 1]) {
-    plane.add(loftWing(11.5, 2.6, 1.2, 0.22, 0.08, -1.65, 0.13, 0.86, dihedral, wingMat, s));
-    const tipY = 0.86 + 5.75 * dihedral;
+    plane.add(loftWing(11.5, 2.6, 1.2, 0.22, 0.08, -1.65, 0.13, 0.60, dihedral, wingMat, s));
+    const tipY = 0.60 + 5.75 * dihedral;
     const winglet = sweptFin(0.85, 0.9, 0.5, 0.1, tealLight);
     winglet.position.set(s * 5.7, tipY - 0.05, -0.65);
     plane.add(winglet);
@@ -190,6 +192,15 @@ export function buildAircraft(scene) {
     tipLight.position.set(s * 5.78, tipY, -0.35);
     plane.add(tipLight);
   }
+
+  // Wing-root fairing: a low, wide ivory ellipsoid that fills the
+  // crease where the wing meets the fuselage crown, so the joint
+  // reads as one smooth blend. It stays below the wing top surface.
+  const fairing = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), ivory);
+  fairing.scale.set(0.75, 0.20, 1.35);
+  fairing.position.set(0, 0.52, -0.35);
+  fairing.castShadow = true;
+  plane.add(fairing);
 
   // Two engines under the wing: lathe nacelles on swept pylons,
   // torus intakes, spinner cones, shaped twisted prop blades.
@@ -269,14 +280,17 @@ export function buildAircraft(scene) {
 
   // T-tail: swept fin with a dorsal extension ahead of it, a small
   // lofted stabiliser on top, mid-teal so the tail never swamps
-  // the fuselage from the rear.
+  // the fuselage from the rear. The fin and dorsal roots are sunk
+  // to the fuselage centreline (y -0.1) so they grow out of the
+  // tail cone instead of floating above it; their tops stay where
+  // they were, and the stabiliser overlaps the fin top.
   const finDark = std(0x1a7580, 0.5, 0.2);
   finDark.side = THREE.DoubleSide;
-  const fin = sweptFin(2.3, 1.6, 0.7, 0.18, finDark);
-  fin.position.set(0, 0.55, 2.6);
+  const fin = sweptFin(2.95, 1.6, 0.7, 0.18, finDark);
+  fin.position.set(0, -0.1, 2.6);
   plane.add(fin);
-  const dorsal = sweptFin(0.9, 1.5, 0.7, 0.12, finDark);
-  dorsal.position.set(0, 0.6, 1.5);
+  const dorsal = sweptFin(1.6, 1.5, 0.7, 0.12, finDark);
+  dorsal.position.set(0, -0.1, 1.5);
   plane.add(dorsal);
   const stab = new THREE.Group();
   for (const s of [-1, 1]) stab.add(loftWing(3.6, 1.0, 0.6, 0.1, 0.06, -0.5, 0.1, 0, 0, finDark, s));
