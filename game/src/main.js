@@ -29,7 +29,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(CFG.camFov, window.innerWidth / window.innerHeight, 0.5, 7000);
 
-const fillLight = new THREE.DirectionalLight(0xfff2dd, 1.3);
+const fillLight = new THREE.DirectionalLight(0x5fb8c8, 0.5);
 scene.add(fillLight);
 scene.add(fillLight.target);
 
@@ -201,8 +201,8 @@ function applyWeather() {
     scene.fog = new THREE.Fog(0x8a97a3, 120, 1000);
     renderer.toneMappingExposure = 0.9;
   } else {
-    scene.fog = new THREE.Fog(CFG.mistColor, 380, 2600);
-    renderer.toneMappingExposure = 1.05;
+    scene.fog = new THREE.Fog(CFG.mistColor, 800, 3200);
+    renderer.toneMappingExposure = 1.15;
   }
 }
 applyWeather();
@@ -212,12 +212,12 @@ let prevTitleHeading = 0;
 function updateTitleFlight(dt) {
   titleT += dt * 0.04;
   const a = titleT;
-  const cx = 200;
-  const cz = 300;
-  const r = 420;
+  const cx = 0;
+  const cz = -350;
+  const r = 220;
   const x = cx + r * Math.cos(a);
   const z = cz + r * Math.sin(a);
-  const y = 260 + 10 * Math.sin(a * 2);
+  const y = 230 + 10 * Math.sin(a * 2);
   planeState.pos.set(x, y, z);
 
   const tx = -r * Math.sin(a);

@@ -46,7 +46,13 @@ function loftWing(span, rc, tc, rt, tt, zLE, sweep, yBase, dih, mat, side) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
-  g.computeVertexNormals();
+  const normals = new Float32Array(pos.length);
+  for (let si = 0; si < 3; si++) for (let j = 0; j < NP; j++) {
+    const vi = si * NP + j;
+    normals[vi * 3 + 1] = j < us.length ? 1 : -1;
+  }
+  normals[ci * 3] = side;
+  g.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   const m = new THREE.Mesh(g, mat);
   m.castShadow = true;
   return m;
@@ -169,7 +175,9 @@ export function buildAircraft(scene) {
 
   // ONE lofted wing: real airfoil sections, taper, sweep, dihedral.
   // The root sits just on the fuselage crown; the tips rise 4 deg.
-  const wingMat = std(0x35a3b0, 0.45, 0.2);
+  const wingMat = std(0x2a9db5, 0.45, 0.2);
+  wingMat.emissive = new THREE.Color(0x0a3a42);
+  wingMat.emissiveIntensity = 0.35;
   wingMat.side = THREE.DoubleSide;
   const dihedral = 0.07;
   for (const s of [-1, 1]) {

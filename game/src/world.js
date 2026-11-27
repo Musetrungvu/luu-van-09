@@ -197,12 +197,10 @@ function buildSky(scene, sunCfg) {
         uMid: { value: new THREE.Color(CFG.skyMid) },
         uRose: { value: new THREE.Color(CFG.skyRose) },
         uHor: { value: new THREE.Color(CFG.skyHorizon) },
-        uFog: { value: new THREE.Color(CFG.mistColor) },
         uSunDir: { value: sunDir },
-        uSunCol: { value: new THREE.Color(0xffe9b8) },
       },
       vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 mv = modelViewMatrix * vec4(position + cameraPosition, 1.0); gl_Position = projectionMatrix * mv; gl_Position.z = gl_Position.w; }',
-      fragmentShader: `varying vec3 vDir; uniform vec3 uZen; uniform vec3 uMid; uniform vec3 uRose; uniform vec3 uHor; uniform vec3 uFog; uniform vec3 uSunDir; uniform vec3 uSunCol; void main(){ vec3 d = normalize(vDir); float y = max(d.y, 0.0); vec3 col = mix(uHor, uRose, smoothstep(0.02, 0.14, y)); col = mix(col, uMid, smoothstep(0.14, 0.32, y)); col = mix(col, uZen, smoothstep(0.32, 0.75, y)); float haze = exp(-abs(d.y) * 8.0); col = mix(col, uFog, haze * 0.7); float s = max(dot(d, uSunDir), 0.0); col = mix(col, vec3(1.0, 0.96, 0.85), smoothstep(0.9994, 0.9998, s)); col += uSunCol * (pow(s, 256.0) * 0.8 + pow(s, 32.0) * 0.25 + pow(s, 8.0) * 0.08); col += vec3(1.0, 0.6, 0.3) * pow(s, 4.0) * haze * 0.3; if (d.y < 0.0) col = mix(col, uFog, clamp(-d.y * 6.0, 0.0, 1.0)); gl_FragColor = vec4(col, 1.0); 
+      fragmentShader: `varying vec3 vDir; uniform vec3 uZen; uniform vec3 uMid; uniform vec3 uRose; uniform vec3 uHor; uniform vec3 uSunDir; void main(){ vec3 d = normalize(vDir); float h = clamp(d.y, -0.08, 1.0); vec3 col = mix(uMid, uZen, smoothstep(0.08, 0.65, h)); col = mix(col, uHor, smoothstep(0.28, 0.0, h) * 0.55); float s = max(dot(d, uSunDir), 0.0); col += uRose * pow(s, 6.0) * 0.4; col += vec3(1.0, 0.82, 0.5) * pow(s, 90.0) * 1.4; col += vec3(1.0, 0.9, 0.6) * pow(s, 700.0) * 3.0; col = mix(col, uHor * 0.9, smoothstep(-0.02, -0.08, d.y)); gl_FragColor = vec4(col, 1.0);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`,
@@ -1134,23 +1132,7 @@ function shadePuff(geo, topColor, bottomColor) {
   return geo;
 }
 
-const HG_GLSL = 'float hg(float d, float g){ float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * d, 1.5); } float phase(float d){ return mix(hg(d, 0.65), hg(d, -0.15), 0.4); }';
 
-function makeBlobTexture() {
-  const c = document.createElement('canvas');
-  c.width = 64;
-  c.height = 64;
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(32, 32, 2, 32, 32, 32);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.55, 'rgba(255,255,255,0.7)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 64, 64);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
 
 function makeCloudSeaTexture(rng) {
   const c = document.createElement('canvas');
@@ -1191,60 +1173,30 @@ function buildClouds(scene, rng, sunCfg) {
   const puffGeo = shadePuff(new THREE.SphereGeometry(1, 12, 9), 0xffffff, 0xb7c6d4);
   const mistMat = new THREE.MeshBasicMaterial({ color: 0xe8eef2, transparent: true, opacity: 0.2 });
   const clouds = [];
-  const nearMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-    uniforms: {
-      uMap: { value: makeBlobTexture() },
-      uSunDir: { value: sunDir },
-      uOpacity: { value: 0.4 },
-    },
-    vertexShader: `varying vec2 vUv; varying vec3 vCol; varying vec3 vWorld; void main(){ vUv = uv; vec3 c = vec3(instanceMatrix[3]); vec2 sc = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz)); vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); vec3 wp = c + right * position.x * sc.x + up * position.y * sc.y; vWorld = wp;
-#ifdef USE_INSTANCING_COLOR
- vCol = instanceColor;
-#else
- vCol = vec3(1.0);
-#endif
- gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }`,
-    fragmentShader: 'uniform sampler2D uMap; uniform vec3 uSunDir; uniform float uOpacity; varying vec2 vUv; varying vec3 vCol; varying vec3 vWorld; ' + HG_GLSL + ` void main(){ float a = texture2D(uMap, vUv).a; if (a < 0.02) discard; vec3 vd = normalize(vWorld - cameraPosition); float d = dot(vd, uSunDir); float lit = 0.62 + 0.5 * clamp(phase(d) * 0.35, 0.0, 1.0); vec3 col = vCol * lit * (0.92 + 0.16 * vUv.y); col = mix(col, col * vec3(1.0, 0.97, 0.88), 0.35 * clamp(d * 0.5 + 0.5, 0.0, 1.0)); gl_FragColor = vec4(col, a * uOpacity); 
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-}`,
-  });
-  const COUNT = 110;
-  const near = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), nearMat, COUNT);
-  near.frustumCulled = false;
-  near.renderOrder = 2;
-  const m4 = new THREE.Matrix4();
-  const q0 = new THREE.Quaternion();
-  const sc3 = new THREE.Vector3();
-  const pv = new THREE.Vector3();
-  const cc = new THREE.Color();
-  let idx = 0;
-  for (let i = 0; i < 26 && idx < COUNT; i++) {
-    const cx = range(rng, -1300, 1300);
-    const cy = range(rng, 150, 420);
-    const cz = range(rng, -1300, 1300);
-    const n = int(rng, 3, 6);
-    for (let j = 0; j < n && idx < COUNT; j++) {
-      pv.set(cx + range(rng, -60, 60), cy + range(rng, -14, 14), cz + range(rng, -36, 36));
-      const w = range(rng, 70, 170);
-      sc3.set(w, w * range(rng, 0.32, 0.5), 1);
-      m4.compose(pv, q0, sc3);
-      near.setMatrixAt(idx, m4);
-      const warm = rng();
-      if (warm < 0.3) cc.setRGB(1.0, 0.93, 0.82);
-      else if (warm < 0.6) cc.setRGB(0.85, 0.9, 0.96);
-      else cc.setRGB(1.0, 1.0, 1.0);
-      near.setColorAt(idx, cc);
-      idx++;
+  const cloudMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uSunDir: { value: sunDir }, uLit: { value: new THREE.Color(0xfff2d8) }, uMid: { value: new THREE.Color(0xf6ddc2) }, uShade: { value: new THREE.Color(0x8a97a8) } }, vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }', fragmentShader: 'varying vec3 vN; varying vec3 vV; uniform vec3 uSunDir; uniform vec3 uLit; uniform vec3 uMid; uniform vec3 uShade; void main(){ vec3 N = normalize(vN); vec3 S = normalize(uSunDir); float sunAmt = clamp(dot(N, S) * 0.5 + 0.5, 0.0, 1.0); float top = clamp(N.y * 0.5 + 0.5, 0.0, 1.0); vec3 col = mix(uShade, uMid, top * 0.8); col = mix(col, uLit, pow(sunAmt, 1.4) * 0.9); float fres = pow(1.0 - abs(dot(N, normalize(vV))), 1.6); gl_FragColor = vec4(col, 0.94 * (1.0 - fres * 0.55)); }' });
+  function cluster(cx, cy, cz, s, n) {
+    const g = new THREE.Group();
+    for (let i = 0; i < n; i++) {
+      const r = range(rng, 14, 40) * s;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), cloudMat);
+      const a = rng() * Math.PI * 2, rr = rng() * 42 * s;
+      m.position.set(Math.cos(a) * rr, (rng() - 0.45) * 20 * s, Math.sin(a) * rr);
+      m.scale.y = 0.72;
+      g.add(m);
     }
+    g.position.set(cx, cy, cz);
+    group.add(g);
+    clouds.push({ group: g, speed: range(rng, 0.5, 1.5) });
   }
-  near.count = idx;
-  near.instanceMatrix.needsUpdate = true;
-  if (near.instanceColor) near.instanceColor.needsUpdate = true;
-  group.add(near);
+  cluster(-420, 260, -500, 1.3, 14);
+  cluster(180, 300, -700, 1.6, 16);
+  cluster(520, 240, -250, 1.1, 12);
+  cluster(-180, 330, 120, 1.4, 15);
+  cluster(420, 280, 320, 1.2, 13);
+  cluster(-620, 290, 180, 1.5, 15);
+  cluster(60, 350, -950, 2.0, 16);
+  cluster(-900, 300, -1400, 2.6, 12);
+  cluster(800, 320, -1300, 2.4, 12);
   const farTex = makeCloudSeaTexture(rng);
   const farMat = new THREE.MeshBasicMaterial({ map: farTex, transparent: true, opacity: 0.75, depthWrite: false, fog: false, side: THREE.DoubleSide });
   const farMesh = new THREE.Mesh(new THREE.PlaneGeometry(10000, 10000), farMat);
@@ -1367,7 +1319,7 @@ export function buildWorld(scene, mission, course) {
   bounce.position.set(-1200, 300, 600);
   scene.add(bounce);
   scene.add(new THREE.AmbientLight(0xbfd4e0, 0.45));
-  const hemi = new THREE.HemisphereLight(0xcfe0ee, 0x5a6a5a, 0.65);
+  const hemi = new THREE.HemisphereLight(0x2a9db5, 0x4a6428, 1.05);
   scene.add(hemi);
 
   scene.fog = new THREE.Fog(CFG.mistColor, 380, 2600);
