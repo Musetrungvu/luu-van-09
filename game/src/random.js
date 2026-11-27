@@ -1,8 +1,6 @@
 // LUU VAN 09: THE LAST SKYWAY - seeded random numbers and value noise.
 // One clear job: deterministic randomness so every screenshot and
 // every run of the same seed builds the same valley. The noise helpers
-// here are shared by the terrain, the colour patchwork and the far
-// ridge silhouettes, so the whole world agrees on one set of hills.
 
 export function mulberry32(seed) {
   let a = seed >>> 0;
@@ -15,24 +13,18 @@ export function mulberry32(seed) {
   };
 }
 
-// Pick a value in [min, max) from a seeded rng.
 export function range(rng, min, max) {
   return min + rng() * (max - min);
 }
 
-// Pick an integer in [min, max] from a seeded rng.
 export function int(rng, min, max) {
   return Math.floor(range(rng, min, max + 1));
 }
 
-// Pick one element from an array using a seeded rng.
 export function pick(rng, arr) {
   return arr[Math.floor(rng() * arr.length)];
 }
 
-// --- 2D value noise (deterministic, no tables) --------------------------
-// A smooth pseudo-random field in [0, 1]. The hash is a plain sine
-// hash, good enough for terrain; the seed comes from the world.
 export function hash2(x, z) {
   const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
   return s - Math.floor(s);
@@ -57,7 +49,6 @@ export function valueNoise2(x, z) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
-// Fractal Brownian motion: several octaves of value noise, [0, 1].
 export function fbm2(x, z, octaves = 4) {
   let amp = 1;
   let freq = 1;
@@ -72,9 +63,6 @@ export function fbm2(x, z, octaves = 4) {
   return sum / norm;
 }
 
-// Ridged multifractal: sharp crests, [0, 1]. Limestone karst ridges
-// are ridged, not rolling - this is what keeps the peaks craggy
-// instead of smooth hills.
 export function ridged2(x, z, octaves = 4) {
   let amp = 1;
   let freq = 1;
@@ -90,7 +78,6 @@ export function ridged2(x, z, octaves = 4) {
   return sum / norm;
 }
 
-// Clamped smoothstep helper shared by terrain carving.
 export function sstep(a, b, t) {
   return smooth01((t - a) / (b - a));
 }

@@ -1,13 +1,9 @@
 // LUU VAN 09: THE LAST SKYWAY - missions, beacons and the flight report.
 // One clear job: run one mission at a time - fly the rings, wake the
 // beacons, land on the runway - and score the flight honestly from
-// what the plane actually did.
 import { CFG, MISSIONS } from './config.js';
 import { terrainHeight, riverX, restoreBeacon } from './world.js';
 
-// --- Courses --------------------------------------------------------------------
-// Each course is a list of ring spots: [x, z, height above terrain,
-// radius]. The world places the ring meshes from these.
 function ringAt(x, z, above, radius) {
   return { x, y: terrainHeight(x, z) + above, z, radius };
 }
@@ -67,7 +63,6 @@ export function getCourse(missionIndex) {
   return courseFor(missionIndex);
 }
 
-// --- Mission state ------------------------------------------------------------------
 export function createMission(missionIndex, unlocked) {
   const def = MISSIONS[missionIndex];
   return {
@@ -117,8 +112,6 @@ function dist3(a, b) {
   return Math.sqrt(dx * dx + dy * dy + dz * dz);
 }
 
-// Nav accuracy: how close to each ring centre the plane flew, as a
-// percentage (100 = dead centre on every ring).
 function navAccuracy(m) {
   const course = courseFor(m.index);
   let sum = 0;
@@ -158,8 +151,6 @@ function buildReport(m, landingStatus, message) {
   };
 }
 
-// Advance the mission by dt. Returns an event string ('ring',
-// 'beacon', 'landed', 'timeUp', 'complete', 'failed') or null.
 export function stepMission(m, world, plane, dt) {
   if (m.state !== 'flying') return null;
   m.timeLeft -= dt;
@@ -172,13 +163,10 @@ export function stepMission(m, world, plane, dt) {
   }
 
   const p = plane.pos;
-  // Ring check: the current ring is the active one.
   const ring = world.rings[m.ringIndex];
   if (ring && !ring.passed) {
     const d = dist3(p, ring.position);
     if (d < m.closest[m.ringIndex]) m.closest[m.ringIndex] = d;
-    // Light the ring up as the plane nears it: brighter metal, a
-    // stronger glow, a brighter beacon light and a slight pulse.
     const near = Math.max(0, 1 - d / 220);
     ring.torus.material.emissiveIntensity = 0.25 + near * 1.6;
     ring.glow.material.opacity = 0.25 + near * 0.5;
@@ -190,12 +178,9 @@ export function stepMission(m, world, plane, dt) {
       ring.passed = true;
       m.ringsPassed++;
       m.score += CFG.ringScore;
-      // Completion: a big particle burst, and the ring stays lit
-      // bright cyan so the pilot can see the course behind them.
       world.particles.spawn(ring.position, CFG.ringColor, 120, 42);
       ring.glow.material.opacity = 0.9;
       ring.torus.material.emissiveIntensity = 2.2;
-      // Restore the next beacon in sequence, if one is still down.
       const beacon = world.beacons.find((b) => !b.restored);
       let beaconRestored = false;
       if (beacon) {
@@ -207,14 +192,11 @@ export function stepMission(m, world, plane, dt) {
       m.ringIndex++;
       if (m.ringIndex >= world.rings.length) {
         m.objective = 'All rings cleared. Land on the runway.';
-        // The runway answers: its approach lights go into a fast
-        // chase so the pilot can find the strip from far away.
         for (const l of world.runway.approachLights) l.material.opacity = 1;
       }
       return beaconRestored ? 'beacon' : 'ring';
     }
   }
-  // Landing: the plane touched down gently on the runway.
   if (plane.landed && plane.onGround && plane.speed < 8) {
     const perfect = plane.speed < 5 && Math.abs(plane.verticalSpeed) < 3;
     m.landingStatus = perfect ? 'PERFECT' : 'GOOD';
@@ -231,8 +213,6 @@ export function stepMission(m, world, plane, dt) {
   return null;
 }
 
-// Mission progress for the HUD strip: rings passed, beacons lit,
-// and whether the course is cleared and the runway is the target.
 export function missionProgress(m, world) {
   const ringsTotal = world ? world.rings.length : 0;
   const beaconsTotal = world ? world.beacons.length : 0;
@@ -245,14 +225,12 @@ export function missionProgress(m, world) {
   };
 }
 
-// The plane crashed or stalled into the terrain.
 export function failMission(m, reason) {
   if (m.state !== 'flying') return;
   m.state = 'failed';
   m.report = buildReport(m, reason, 'THE SKYWAY IS STILL DARK. TRY AGAIN.');
 }
 
-// Reset the whole mission (R key / quick restart).
 export function resetMission(m, world, plane) {
   startMission(m, world, plane);
 }

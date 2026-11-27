@@ -239,7 +239,7 @@ function buildRidgeRing(scene, radius, minH, maxH, seed, nearColor, farColor) {
     const a = (i / N) * Math.PI * 2;
     const nx = Math.cos(a) * 2.4 + seed;
     const nz = Math.sin(a) * 2.4 - seed * 0.7;
-    const h = minH + Math.pow(ridged2(nx, nz, 4), 2.2) * (maxH - minH);
+    const h = (minH + Math.pow(ridged2(nx, nz, 4), 2.2) * (maxH - minH)) * (0.72 + 0.28 * Math.sin(a * 3 + seed * 2.1));
     const x = Math.cos(a) * radius;
     const z = Math.sin(a) * radius;
 
@@ -299,6 +299,7 @@ function buildTerrain(scene, sunCfg) {
   const rock = new THREE.Color(CFG.rockColor);
   const rockDark = new THREE.Color(CFG.rockDark);
   const rockSun = new THREE.Color(CFG.rockSun);
+  const warm = new THREE.Color(0xffd9a8);
   const sand = new THREE.Color(CFG.sandColor);
   const c = new THREE.Color();
   const sunDir = new THREE.Vector3(sunCfg.x, sunCfg.y, sunCfg.z).normalize();
@@ -320,14 +321,15 @@ function buildTerrain(scene, sunCfg) {
       0,
       nrm.getX(i) * sunDir.x + nrm.getY(i) * sunDir.y + nrm.getZ(i) * sunDir.z,
     );
-    const shade = 0.82 + 0.28 * facing;
+    const shade = 0.68 + 0.5 * facing;
 
     const patch = fbm2(x * 0.004 + 11, z * 0.004 - 4, 3);
-    if (h < 14 && dRiver < 60) c.copy(sand);
+    const patch2 = fbm2(x * 0.009 + 5, z * 0.009 + 2, 2);
+    if (h < 14 && dRiver < 78) c.copy(sand);
     else if (h < 30) {
       if (patch < 0.38) c.copy(grass);
       else if (patch < 0.58) c.copy(meadow);
-      else if (patch < 0.76) c.copy(fieldGold);
+      else if (patch < 0.76 || patch2 > 0.62) c.copy(fieldGold);
       else c.copy(fieldGreen);
     } else if (h < 62) {
 
@@ -339,6 +341,8 @@ function buildTerrain(scene, sunCfg) {
     } else {
       c.copy(rock).lerp(rockDark, 0.55);
     }
+    if (ny < 0.55 && h > 40) c.lerp(rockDark, 0.45);
+    c.lerp(warm, 0.12 * facing);
 
     if (Math.hypot(x - 40, z + 760) < 150) c.copy(grass).lerp(meadow, 0.5);
     if (Math.hypot(x + 480, z - 520) < 110) c.copy(meadow).lerp(fieldGold, 0.25);
@@ -377,7 +381,7 @@ function buildRiver(scene) {
     uvs.push(0, t * 8, 0.5, t * 8, 1, t * 8);
     c.copy(sand);
     cols.push(c.r, c.g, c.b);
-    c.copy(deep).lerp(shallow, 0.4 + 0.4 * Math.sin(t * 12));
+    c.copy(deep).lerp(shallow, 0.2 + 0.6 * ((w - 13) / 20));
     cols.push(c.r, c.g, c.b);
     c.copy(sand);
     cols.push(c.r, c.g, c.b);
@@ -414,11 +418,10 @@ function buildTrees(scene) {
   const blobGeo = new THREE.SphereGeometry(1, 10, 8);
   const tuftGeo = new THREE.ConeGeometry(0.45, 1, 5);
   const pineGreens = [0x2f6b3a, 0x357a40, 0x2a5f33, 0x3f7a44, 0x2e6b34];
-  const broadGreens = [0x5d9c52, 0x6aa84f, 0x7fb35a, 0x4f8a48];
+  const broadGreens = [0x5d9c52, 0x6aa84f, 0x7fb35a, 0x4f8a48, 0xc98a3a];
   const bushGreens = [0x4a6b35, 0x556b32, 0x3f5c2e, 0x5d7a3a];
   const grassGreens = [0x7fae4e, 0x8fbf5a, 0x6fae5e, 0x9cbf5a];
   const trunkBrowns = [0x6b4a2f, 0x5d3f28, 0x7a5540, 0x4f3a26];
-  // Ring ground spots, all missions: keep a clear patch under each ring.
   const ringSpots = [
     [riverX(650), 650], [riverX(350), 350], [-430, 470], [-620, 0], [40, -600],
     [riverX(500), 500], [-620, 480], [-620, 200], [-620, -100], [-620, -420],
@@ -438,7 +441,6 @@ function buildTrees(scene) {
     for (const [rx, rz] of ringSpots) if (Math.hypot(x - rx, z - rz) < 25) return false;
     return true;
   }
-  // Forest cluster centres: small woods on the valley floor.
   const centres = [];
   let guard = 0;
   while (centres.length < 10 && guard++ < 500) {
@@ -468,14 +470,13 @@ function buildTrees(scene) {
     for (let i = 0, got = 0; i < tries && got < n; i++) {
       const s = spot();
       if (!s) continue;
-      list.push({ x: s.x, z: s.z, h: s.h, sc: range(rng, 0.9, 1.6), rot: rng() * Math.PI * 2 });
+      list.push({ x: s.x, z: s.z, h: s.h, sc: range(rng, 0.7, 1.9), rot: rng() * Math.PI * 2 });
       got++;
     }
   }
   fill(pines, 230, 1200);
   fill(broads, 95, 600);
   fill(bushes, 170, 900);
-  // River banks: trees and bushes hugging the water.
   for (let i = 0; i < 400 && pines.length < 260; i++) {
     const z = range(rng, -1000, 1100);
     const x = riverX(z) + (rng() < 0.5 ? -1 : 1) * range(rng, 26, 70);
@@ -484,7 +485,6 @@ function buildTrees(scene) {
     const t = { x, z, h, sc: range(rng, 0.9, 1.5), rot: rng() * Math.PI * 2 };
     if (rng() < 0.55) pines.push(t); else if (rng() < 0.5) broads.push(t); else bushes.push(t);
   }
-  // Village edge: a loose ring of broadleafs and bushes around the houses.
   for (let i = 0; i < 160; i++) {
     const a = rng() * Math.PI * 2, r = 78 + rng() * 62;
     const x = -480 + Math.cos(a) * r, z = 520 + Math.sin(a) * r;
@@ -493,7 +493,6 @@ function buildTrees(scene) {
     const t = { x, z, h, sc: range(rng, 0.9, 1.4), rot: rng() * Math.PI * 2 };
     if (rng() < 0.6) broads.push(t); else bushes.push(t);
   }
-  // Grass tufts: river banks and village meadows.
   for (let i = 0; i < 700 && tufts.length < 200; i++) {
     let x, z;
     if (rng() < 0.6) {
@@ -507,8 +506,6 @@ function buildTrees(scene) {
     if (h > 65 || !clearOf(x, z)) continue;
     tufts.push({ x, z, h, sc: range(rng, 0.8, 1.5), rot: rng() * Math.PI * 2 });
   }
-  // Instance writer: each part is a local offset from the tree base,
-  // rotated by the tree quaternion so the whole tree leans as one.
   const m4 = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0);
   const q = new THREE.Quaternion(), qy = new THREE.Quaternion();
   const pos = new THREE.Vector3(), scl = new THREE.Vector3();
@@ -531,7 +528,7 @@ function buildTrees(scene) {
     m4.compose(pos, qq, scl);
     mesh.setMatrixAt(i, m4);
     col.setHex(hex);
-    col.offsetHSL((rng() - 0.5) * 0.02, (rng() - 0.5) * 0.08, (rng() - 0.5) * 0.06);
+    col.offsetHSL((rng() - 0.5) * 0.045, (rng() - 0.5) * 0.15, (rng() - 0.5) * 0.11);
     mesh.setColorAt(i, col);
   }
   function pickHex(arr) { return arr[Math.floor(rng() * arr.length)]; }
@@ -817,14 +814,14 @@ function buildVillage(scene) {
     const w = range(rng, 7, 11);
     const d = range(rng, 7, 10);
     const h = range(rng, 5, 8);
-    const jx = x + range(rng, -2, 2);
-    const jz = z + range(rng, -2, 2);
+    const jx = x + range(rng, -4, 4);
+    const jz = z + range(rng, -4, 4);
     const house = new THREE.Mesh(
       new THREE.BoxGeometry(w, h, d),
       new THREE.MeshLambertMaterial({ color: walls[int(rng, 0, walls.length)] }),
     );
     house.position.set(jx, baseY + h / 2, jz);
-    house.rotation.y = rot;
+    house.rotation.y = rot + range(rng, -0.12, 0.12);
     group.add(house);
     const roof = new THREE.Mesh(
       new THREE.ConeGeometry(Math.max(w, d) * 0.72, 3.5, 4),
@@ -843,6 +840,13 @@ function buildVillage(scene) {
     group.add(win);
   }
 
+  const plaza = new THREE.Mesh(new THREE.CircleGeometry(11, 20), new THREE.MeshLambertMaterial({ color: 0xc9b18a }));
+  plaza.rotation.x = -Math.PI / 2;
+  plaza.position.set(-480, baseY + 0.25, 520);
+  group.add(plaza);
+  const well = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 2.2, 8), new THREE.MeshLambertMaterial({ color: 0x8a8a8a }));
+  well.position.set(-480, baseY + 1.1, 520);
+  group.add(well);
   const tower = new THREE.Mesh(
     new THREE.CylinderGeometry(3.4, 4.2, 16, 8),
     new THREE.MeshLambertMaterial({ color: 0xe8d9b8 }),
@@ -1167,36 +1171,49 @@ function makeCloudSeaTexture(rng) {
   return tex;
 }
 
+function makeCloudTexture(rng) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 16; i++) {
+    const x = range(rng, 24, 232), y = range(rng, 52, 96), r = range(rng, 22, 52);
+    const grad = g.createRadialGradient(x, y, 2, x, y, r);
+    grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+    grad.addColorStop(0.7, 'rgba(255,255,255,0.45)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  g.globalCompositeOperation = 'source-atop';
+  const sh = g.createLinearGradient(0, 20, 0, 128);
+  sh.addColorStop(0, 'rgba(255,242,216,0.95)');
+  sh.addColorStop(0.55, 'rgba(255,255,255,0.55)');
+  sh.addColorStop(1, 'rgba(138,151,168,0.75)');
+  g.fillStyle = sh; g.fillRect(0, 0, 256, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function buildClouds(scene, rng, sunCfg) {
   const group = new THREE.Group();
-  const sunDir = new THREE.Vector3(sunCfg.x, sunCfg.y, sunCfg.z).normalize();
   const puffGeo = shadePuff(new THREE.SphereGeometry(1, 12, 9), 0xffffff, 0xb7c6d4);
-  const mistMat = new THREE.MeshBasicMaterial({ color: 0xe8eef2, transparent: true, opacity: 0.2 });
+  const mistMat = new THREE.MeshBasicMaterial({ color: 0xe8eef2, transparent: true, opacity: 0.13 });
   const clouds = [];
-  const cloudMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uSunDir: { value: sunDir }, uLit: { value: new THREE.Color(0xfff2d8) }, uMid: { value: new THREE.Color(0xf6ddc2) }, uShade: { value: new THREE.Color(0x8a97a8) } }, vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }', fragmentShader: 'varying vec3 vN; varying vec3 vV; uniform vec3 uSunDir; uniform vec3 uLit; uniform vec3 uMid; uniform vec3 uShade; void main(){ vec3 N = normalize(vN); vec3 S = normalize(uSunDir); float sunAmt = clamp(dot(N, S) * 0.5 + 0.5, 0.0, 1.0); float top = clamp(N.y * 0.5 + 0.5, 0.0, 1.0); vec3 col = mix(uShade, uMid, top * 0.8); col = mix(col, uLit, pow(sunAmt, 1.4) * 0.9); float fres = pow(1.0 - abs(dot(N, normalize(vV))), 1.6); gl_FragColor = vec4(col, 0.94 * (1.0 - fres * 0.55)); }' });
-  function cluster(cx, cy, cz, s, n) {
-    const g = new THREE.Group();
+  const tex = makeCloudTexture(rng);
+  const mats = [0.96, 0.9, 0.8].map((o, i) => new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: o, depthWrite: false, color: [0xffffff, 0xfff2dd, 0xdfe8f0][i] }));
+  const layers = [[6, 210, 270, 260, 420], [8, 300, 380, 150, 260], [6, 420, 500, 300, 520]];
+  for (let L = 0; L < 3; L++) {
+    const [n, y0, y1, s0, s1] = layers[L];
     for (let i = 0; i < n; i++) {
-      const r = range(rng, 14, 40) * s;
-      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), cloudMat);
-      const a = rng() * Math.PI * 2, rr = rng() * 42 * s;
-      m.position.set(Math.cos(a) * rr, (rng() - 0.45) * 20 * s, Math.sin(a) * rr);
-      m.scale.y = 0.72;
-      g.add(m);
+      const sp = new THREE.Sprite(mats[L]);
+      sp.position.set(range(rng, -1400, 1400), range(rng, y0, y1), range(rng, -1600, 700));
+      const w = range(rng, s0, s1);
+      sp.scale.set(w, w * range(rng, 0.32, 0.42), 1);
+      group.add(sp);
+      clouds.push({ group: sp, speed: range(rng, 0.5, 1.5) });
     }
-    g.position.set(cx, cy, cz);
-    group.add(g);
-    clouds.push({ group: g, speed: range(rng, 0.5, 1.5) });
   }
-  cluster(-420, 260, -500, 1.3, 14);
-  cluster(180, 300, -700, 1.6, 16);
-  cluster(520, 240, -250, 1.1, 12);
-  cluster(-180, 330, 120, 1.4, 15);
-  cluster(420, 280, 320, 1.2, 13);
-  cluster(-620, 290, 180, 1.5, 15);
-  cluster(60, 350, -950, 2.0, 16);
-  cluster(-900, 300, -1400, 2.6, 12);
-  cluster(800, 320, -1300, 2.4, 12);
   const farTex = makeCloudSeaTexture(rng);
   const farMat = new THREE.MeshBasicMaterial({ map: farTex, transparent: true, opacity: 0.75, depthWrite: false, fog: false, side: THREE.DoubleSide });
   const farMesh = new THREE.Mesh(new THREE.PlaneGeometry(10000, 10000), farMat);
@@ -1322,7 +1339,7 @@ export function buildWorld(scene, mission, course) {
   const hemi = new THREE.HemisphereLight(0x2a9db5, 0x4a6428, 1.05);
   scene.add(hemi);
 
-  scene.fog = new THREE.Fog(CFG.mistColor, 380, 2600);
+  scene.fog = new THREE.Fog(CFG.mistColor, 340, 2300);
 
   const rings = course.map((c, i) => buildRing(scene, c.x, c.y, c.z, c.radius, i, glowTex));
   const beacons = [

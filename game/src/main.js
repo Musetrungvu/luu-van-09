@@ -33,8 +33,6 @@ const fillLight = new THREE.DirectionalLight(0x5fb8c8, 0.5);
 scene.add(fillLight);
 scene.add(fillLight.target);
 
-// Fake contact shadow: a soft radial blob on the ground under the
-// plane, strongest on landing and fading out as it climbs.
 const shadowCanvas = document.createElement('canvas');
 shadowCanvas.width = 128;
 shadowCanvas.height = 128;
@@ -138,11 +136,6 @@ function updateCamera(dt, t) {
 
     const dist = camMode === 'wide' ? CFG.wideDistance : CFG.chaseDistance;
     const height = camMode === 'wide' ? CFG.wideHeight : CFG.chaseHeight;
-    // Flight camera: centred on the plane (side 0) so the aircraft is
-    // always in the middle of the frame. The side offset is kept only
-    // for the title/attract view and for wide mode, where the cinematic
-    // 3/4 angle is wanted. On the title the offset is negative, so the
-    // aircraft sits on the right, clear of the title text on the left.
     const side = camMode === 'wide' ? CFG.chaseSide * 1.4 : (state === 'title' ? -CFG.chaseSide : 0);
 
     const speedPull = (planeState.speed / CFG.maxSpeed) * 3;
@@ -163,13 +156,7 @@ function updateCamera(dt, t) {
 
     const minY = terrainHeight(desired.x, desired.z) + 3;
     if (desired.y < minY) desired.y = minY;
-    // Tight tracking: the camera must keep up with the plane through a
-    // sustained bank, or the plane drifts out of frame mid-turn.
     camera.position.lerp(desired, 1 - Math.exp(-12 * dt));
-    // Look at the plane itself (a few metres ahead), never at the ring.
-    // Pulling the view toward a far ring swings the camera off the
-    // aircraft and the plane leaves the screen - the ring is already
-    // shown by the HUD waypoint arrow, so the camera must not chase it.
     camTarget.copy(p).addScaledVector(fwd, CFG.chaseLookAhead);
     camLook.lerp(camTarget, 1 - Math.exp(-14 * dt));
     camera.lookAt(camLook);
@@ -216,21 +203,17 @@ function applyWeather() {
 }
 applyWeather();
 
-let titleT = 0;
+let titleT = 4.2;
 let prevTitleHeading = 0;
 function updateTitleFlight(dt) {
   titleT += dt * 0.04;
   const a = titleT;
-  // Low hero pass over the village and its tree ring: close to the
-  // ground so the houses, trees and river read clearly, and the
-  // aircraft is big in the frame. The title text sits on the left,
-  // so the flight stays on the right side of the valley.
   const cx = -380;
-  const cz = 420;
-  const r = 140;
+  const cz = 670;
+  const r = 120;
   const x = cx + r * Math.cos(a);
   const z = cz + r * Math.sin(a);
-  const y = terrainHeight(x, z) + 55;
+  const y = terrainHeight(x, z) + 70;
   planeState.pos.set(x, y, z);
 
   const tx = -r * Math.sin(a);
@@ -396,6 +379,7 @@ function onMissionEvent(ev) {
     audio.ring();
     hud.showMessage(`Ring ${mission.ringIndex}/${world.rings.length} - nice flying!`, 1.8);
   } else if (ev === 'beacon') {
+    audio.ring();
     audio.beacon();
     hud.showMessage('BEACON RESTORED', 2.5);
   } else if (ev === 'complete') {
@@ -420,7 +404,7 @@ let frames = 0;
 
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
   elapsed += dt;
   frames++;
@@ -482,7 +466,7 @@ function frame(now) {
   updatePlaneMesh(dt, elapsed);
   updateCamera(dt, elapsed);
   hud.update(planeState, mission, world, dt);
-  audio.update(planeState.throttle, planeState.speed, planeState.stalled);
+  audio.update(planeState.throttle, planeState.speed, planeState.stalled, planeState.pos.y - terrainHeight(planeState.pos.x, planeState.pos.z) < 25 && !planeState.onGround);
   renderer.render(scene, camera);
   input.endFrame();
 

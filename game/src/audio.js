@@ -1,9 +1,6 @@
 // LUU VAN 09: THE LAST SKYWAY - sound.
 // One clear job: every sound is generated with WebAudio, no files.
 // A low engine hum follows the throttle, wind follows speed, a radio
-// beep marks checkpoints, a chime confirms a restored beacon, a warning
-// sounds at low speed, the wheels thud on touchdown, and a light
-// ambient electronic line plays underneath - adventurous and lonely.
 export function createAudio() {
   let ctx = null;
   let engineOsc = null;
@@ -16,13 +13,13 @@ export function createAudio() {
   let started = false;
   let musicTimer = null;
   let warnTimer = 0;
+  let lowTimer = 0;
 
   function ensure() {
     if (started) return;
     started = true;
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
-      // Engine: two detuned saws through a low-pass, pitch by throttle.
       engineOsc = ctx.createOscillator();
       engineOsc.type = 'sawtooth';
       engineOsc.frequency.value = 62;
@@ -40,7 +37,6 @@ export function createAudio() {
       engineGain.connect(ctx.destination);
       engineOsc.start();
       engineOsc2.start();
-      // Wind: looped noise through a band-pass, loudness by speed.
       const len = ctx.sampleRate * 2;
       const buf = ctx.createBuffer(1, len, ctx.sampleRate);
       const data = buf.getChannelData(0);
@@ -58,7 +54,6 @@ export function createAudio() {
       band.connect(windGain);
       windGain.connect(ctx.destination);
       windSrc.start();
-      // Music bus: a quiet pad + sparse plucks.
       musicGain = ctx.createGain();
       musicGain.gain.value = 0.05 * volume;
       musicGain.connect(ctx.destination);
@@ -68,8 +63,6 @@ export function createAudio() {
     }
   }
 
-  // A slow, lonely ambient line: a soft pad chord and a sparse
-  // pentatonic pluck. No melody file, all synthesised.
   function startMusic() {
     const scale = [220, 261.63, 293.66, 329.63, 392, 440, 523.25];
     const padNotes = [110, 164.81, 220, 261.63];
@@ -88,7 +81,6 @@ export function createAudio() {
     musicTimer = setInterval(() => {
       if (muted || !ctx) return;
       step++;
-      // A pluck every second bar, sparse and quiet.
       if (step % 2 === 0 && Math.random() < 0.6) {
         const f = scale[Math.floor(Math.random() * scale.length)];
         const o = ctx.createOscillator();
@@ -102,7 +94,6 @@ export function createAudio() {
         o.start();
         o.stop(ctx.currentTime + 1.5);
       }
-      // Slowly drift the pad chord every 16 steps.
       if (step % 16 === 0) {
         const shift = Math.random() < 0.5 ? 1 : -1;
         padOscs.forEach((o) => {
@@ -126,8 +117,6 @@ export function createAudio() {
     o.stop(ctx.currentTime + dur);
   }
 
-  // A wind whoosh: a short burst of filtered noise that sweeps up,
-  // the sound of the plane punching through a ring.
   function whoosh() {
     if (!ctx || muted) return;
     const len = Math.floor(ctx.sampleRate * 0.45);
@@ -152,7 +141,7 @@ export function createAudio() {
 
   return {
     ensure,
-    update(throttle, speed, stalled) {
+    update(throttle, speed, stalled, low) {
       if (!ctx || muted) return;
       if (ctx.state === 'suspended') ctx.resume();
       const t = ctx.currentTime;
@@ -160,7 +149,6 @@ export function createAudio() {
       if (engineOsc) engineOsc.frequency.setTargetAtTime(55 + throttle * 85, t, 0.1);
       if (engineOsc2) engineOsc2.frequency.setTargetAtTime(82 + throttle * 120, t, 0.1);
       windGain.gain.setTargetAtTime(Math.min(0.14, (speed / 92) * 0.16) * volume, t, 0.15);
-      // Low-speed warning: a slow beep while stalled.
       if (stalled) {
         warnTimer -= 1 / 60;
         if (warnTimer <= 0) {
@@ -170,14 +158,22 @@ export function createAudio() {
       } else {
         warnTimer = 0;
       }
+      if (low) {
+        lowTimer -= 1 / 60;
+        if (lowTimer <= 0) {
+          lowTimer = 0.5;
+          blip(660, 0.12, 'square', 0.14);
+          setTimeout(() => blip(520, 0.12, 'square', 0.14), 140);
+        }
+      } else {
+        lowTimer = 0;
+      }
     },
-    // Short radio beep at a checkpoint, over a wind whoosh.
     ring() {
       whoosh();
       blip(880, 0.18);
       setTimeout(() => blip(1318, 0.25), 90);
     },
-    // Confirmation chime when a beacon is restored.
     beacon() {
       [659, 880, 1174].forEach((f, i) => setTimeout(() => blip(f, 0.3), i * 110));
     },

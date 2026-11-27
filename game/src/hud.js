@@ -1,13 +1,11 @@
-// LUU VAN 09: THE LAST SKYWAY - the HUD and the cockpit console (v2).
-// One clear job: turn the plane state and the mission state into the
-// instruments the pilot reads. Units are metric (the brief): altitude
-// in metres, airspeed in km/h, heading in degrees. v2 is a high-end
-// aviation interface: glass chips with a clear hierarchy, a scrolling
-// compass tape, a mission-progress strip (rings + beacons), and a
-// compact console whose dials have real drawn faces (ticks, numbers,
-// coloured zones), a radar with the target, and gear/landing lamps
-// that answer the gameplay.
+// LUU VAN 09 - HUD and cockpit console (v12). Metric: m, km/h, deg.
+// v12: main values 1.5x, waypoint shows turn to target, RADIO dial
+// is now AIRSPEED, sharper dial faces, PULL UP uses terrain clearance.
+import { terrainHeight } from './world.js';
+import { CFG } from './config.js';
 const $ = (id) => document.getElementById(id);
+
+const CSS = '.hud-stat-value{font-size:27px;white-space:nowrap}.hud-stat-label{font-size:12px}#hud-dist{font-size:30px}#hud-waypoint{font-size:16px}#hud-area{font-size:24px}#hud-compass{width:300px;height:28px}.prog-dot{width:12px;height:12px}#hud-scorebox{font-size:18px}#hud-timer{font-size:26px}#hud-warn{font-size:36px;padding:10px 28px;background:rgba(40,5,5,.78)}#dashboard{width:min(640px,96%);padding:8px 16px 9px}.dial{width:54px;height:54px}.needle{height:21px}.dial-label{font-size:11px}#hud-radar{width:78px;height:78px}@media(max-width:700px){#hud-system{display:none}#hud-area{font-size:19px}#hud-compass{width:160px}.hud-stat-value{font-size:20px}#hud-dist{font-size:26px}#hud-warn{font-size:28px}#hud-msg{font-size:15px;white-space:normal;width:92vw;text-align:center}}';
 
 function compassLetter(headingDeg) {
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -20,8 +18,6 @@ function headingDeg(heading) {
   return d;
 }
 
-// Draw a dial face once: tick ring, numbers, a coloured zone arc.
-// The needle is a DOM element that rotates over this canvas.
 function drawDialFace(canvas, { min = 0, max = 100, major = 25, zone = null }) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
@@ -30,7 +26,6 @@ function drawDialFace(canvas, { min = 0, max = 100, major = 25, zone = null }) {
   const cy = S / 2;
   const R = S / 2 - 4;
   ctx.clearRect(0, 0, S, S);
-  // Face.
   const face = ctx.createRadialGradient(cx, cy - R * 0.3, R * 0.1, cx, cy, R);
   face.addColorStop(0, '#31445a');
   face.addColorStop(1, '#0d1822');
@@ -38,19 +33,17 @@ function drawDialFace(canvas, { min = 0, max = 100, major = 25, zone = null }) {
   ctx.beginPath();
   ctx.arc(cx, cy, R, 0, Math.PI * 2);
   ctx.fill();
-  // Coloured zone arc (e.g. red at the top end for ENGINE).
   if (zone) {
     ctx.strokeStyle = zone.color;
-    ctx.lineWidth = 7;
+    ctx.lineWidth = 9;
     ctx.beginPath();
-    ctx.arc(cx, cy, R - 5, zone.from, zone.to);
+    ctx.arc(cx, cy, R - 6, zone.from, zone.to);
     ctx.stroke();
   }
-  // Ticks: the needle sweeps -120..+120 deg (240 deg total).
   const toAngle = (frac) => (-210 + frac * 240) * (Math.PI / 180);
   ctx.strokeStyle = '#bfefff';
   ctx.fillStyle = '#e8f4f8';
-  ctx.font = `700 ${S * 0.09}px "Baloo 2", sans-serif`;
+  ctx.font = `700 ${S * 0.12}px "Baloo 2", sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const steps = Math.round((max - min) / major);
@@ -58,21 +51,20 @@ function drawDialFace(canvas, { min = 0, max = 100, major = 25, zone = null }) {
     const frac = i / steps;
     const a = toAngle(frac);
     const long = i % 2 === 0;
-    const r1 = R - (long ? 12 : 8);
-    const r2 = R - 3;
-    ctx.lineWidth = long ? 3 : 1.5;
+    const r1 = R - (long ? 16 : 10);
+    const r2 = R - 4;
+    ctx.lineWidth = long ? 4 : 2;
     ctx.beginPath();
     ctx.moveTo(cx + Math.sin(a) * r1, cy - Math.cos(a) * r1);
     ctx.lineTo(cx + Math.sin(a) * r2, cy - Math.cos(a) * r2);
     ctx.stroke();
     if (long) {
       const v = min + (max - min) * frac;
-      ctx.fillText(String(Math.round(v)), cx + Math.sin(a) * (R - 24), cy - Math.cos(a) * (R - 24));
+      ctx.fillText(String(Math.round(v)), cx + Math.sin(a) * (R - 32), cy - Math.cos(a) * (R - 32));
     }
   }
-  // Cyan rim.
   ctx.strokeStyle = '#22d3ee';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.arc(cx, cy, R, 0, Math.PI * 2);
   ctx.stroke();
@@ -83,9 +75,9 @@ function drawCompass(ctx, hdg) {
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
   ctx.clearRect(0, 0, W, H);
-  const pxPerDeg = W / 120; // show 120 degrees across the tape
+  const pxPerDeg = W / 120;
   const labels = { 0: 'N', 30: '030', 60: '060', 90: 'E', 120: '120', 150: '150', 180: 'S', 210: '210', 240: '240', 270: 'W', 300: '300', 330: '330' };
-  ctx.font = '800 13px "Baloo 2", sans-serif';
+  ctx.font = '800 15px "Baloo 2", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (let d = -60; d <= 60; d += 5) {
@@ -93,7 +85,6 @@ function drawCompass(ctx, hdg) {
     h = ((h % 360) + 360) % 360;
     const x = W / 2 + d * pxPerDeg;
     const major = h % 30 === 0;
-    const mid = h % 10 === 0;
     ctx.strokeStyle = major ? '#ffffff' : 'rgba(255,255,255,0.5)';
     ctx.lineWidth = major ? 2 : 1;
     ctx.beginPath();
@@ -105,7 +96,6 @@ function drawCompass(ctx, hdg) {
       ctx.fillText(labels[h] || String(h).padStart(3, '0'), x, 27);
     }
   }
-  // Centre caret: the current heading.
   ctx.fillStyle = '#ffb300';
   ctx.beginPath();
   ctx.moveTo(W / 2 - 7, 2);
@@ -116,6 +106,9 @@ function drawCompass(ctx, hdg) {
 }
 
 export function createHud() {
+  const st = document.createElement('style');
+  st.textContent = CSS;
+  document.head.appendChild(st);
   const els = {
     system: $('hud-system'),
     area: $('hud-area'),
@@ -140,7 +133,7 @@ export function createHud() {
     gaugeAlt: $('gauge-alt'),
     gaugeNav: $('gauge-nav'),
     gaugeFuel: $('gauge-fuel'),
-    gaugeRadio: $('gauge-radio'),
+    gaugeSpeed: $('gauge-radio'),
     engLights: $('eng-lights'),
     navLights: $('nav-lights'),
     gearLight: $('gear-light'),
@@ -148,13 +141,20 @@ export function createHud() {
   };
   let msgTimer = 0;
   let dotsBuilt = 0;
+  let lastRings = 0;
+  let lastBeacons = 0;
 
-  // Draw the five dial faces once (static ticks and numbers).
+  for (const id of ['face-engine', 'face-alt', 'face-nav', 'face-fuel', 'face-radio']) {
+    const c = $(id);
+    if (c) { c.width = 160; c.height = 160; }
+  }
+  const labels = document.querySelectorAll('.dial-label');
+  if (labels[4]) labels[4].textContent = 'SPEED';
   drawDialFace($('face-engine'), { min: 0, max: 100, major: 25, zone: { color: '#ff8a65', from: (-6 * Math.PI) / 180, to: (30 * Math.PI) / 180 } });
   drawDialFace($('face-alt'), { min: 0, max: 500, major: 100 });
   drawDialFace($('face-nav'), { min: -50, max: 50, major: 25 });
   drawDialFace($('face-fuel'), { min: 0, max: 100, major: 25, zone: { color: '#ff8a65', from: (-210 * Math.PI) / 180, to: (-162 * Math.PI) / 180 } });
-  drawDialFace($('face-radio'), { min: 0, max: 100, major: 25 });
+  drawDialFace($('face-radio'), { min: 0, max: 300, major: 50 });
 
   function showMessage(text, secs = 2.5) {
     if (!els.msg) return;
@@ -174,9 +174,6 @@ export function createHud() {
     el.style.transform = `rotate(${deg.toFixed(1)}deg)`;
   }
 
-  // Build the mission-progress dots once the world is known: one dot
-  // per ring (cyan when passed, pulsing amber while current) and one
-  // per beacon (amber while down, cyan when restored).
   function buildDots(world) {
     if (!world || dotsBuilt) return;
     if (els.progRings) {
@@ -204,9 +201,8 @@ export function createHud() {
     const H = ctx.canvas.height;
     const cx = W / 2;
     const cy = H / 2;
-    const range = 600; // metres shown from centre to edge
+    const range = 600;
     ctx.clearRect(0, 0, W, H);
-    // Background and range rings.
     ctx.fillStyle = '#0a262e';
     ctx.beginPath();
     ctx.arc(cx, cy, cx - 2, 0, Math.PI * 2);
@@ -216,14 +212,12 @@ export function createHud() {
     ctx.beginPath();
     ctx.arc(cx, cy, (cx - 2) / 2, 0, Math.PI * 2);
     ctx.stroke();
-    // Sweep line (slow radar rotation).
     const sweep = (performance.now() / 2400) % (Math.PI * 2);
     ctx.strokeStyle = 'rgba(34, 211, 238, 0.5)';
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(cx + Math.cos(sweep) * (cx - 2), cy + Math.sin(sweep) * (cy - 2));
     ctx.stroke();
-    // Heading-up: rotate the world so the plane's heading is up.
     const hdg = headingDeg(plane.heading) * Math.PI / 180;
     const toRadar = (x, z) => {
       const dx = x - plane.pos.x;
@@ -232,13 +226,11 @@ export function createHud() {
       const rz = dx * Math.sin(hdg) + dz * Math.cos(hdg);
       return [cx + (rx / range) * (cx - 4), cy + (rz / range) * (cy - 4)];
     };
-    // Runway.
     if (world && world.runway) {
       const [rx, ry] = toRadar(world.runway.position.x, world.runway.position.z);
       ctx.fillStyle = '#ffb300';
       ctx.fillRect(rx - 4, ry - 1, 8, 2);
     }
-    // Beacons: amber while down, cyan when restored.
     if (world) {
       for (const b of world.beacons) {
         const [bx, by] = toRadar(b.position.x, b.position.z);
@@ -247,7 +239,6 @@ export function createHud() {
         ctx.arc(bx, by, 3, 0, Math.PI * 2);
         ctx.fill();
       }
-      // The current ring.
       const ring = world.rings[mission.ringIndex];
       if (ring) {
         const [rx, ry] = toRadar(ring.position.x, ring.position.z);
@@ -258,7 +249,6 @@ export function createHud() {
         ctx.stroke();
       }
     }
-    // The plane: a small arrow pointing up (heading-up).
     ctx.fillStyle = '#f5efe0';
     ctx.beginPath();
     ctx.moveTo(cx, cy - 8);
@@ -269,8 +259,6 @@ export function createHud() {
     ctx.fill();
   }
 
-  // plane: flight state. mission: mission state. world: world handle
-  // (rings, beacons, runway). dt: frame time.
   function update(plane, mission, world, dt) {
     if (msgTimer > 0) {
       msgTimer -= dt;
@@ -287,7 +275,6 @@ export function createHud() {
     if (els.alt) els.alt.textContent = `${altM.toLocaleString('en-US')} m`;
     if (els.spd) els.spd.textContent = `${spdKmh} km/h`;
     if (els.hdg) els.hdg.textContent = `${String(Math.round(hdg)).padStart(3, '0')}° ${compassLetter(hdg)}`;
-    if (els.system) els.system.textContent = 'FLIGHT SYSTEM LV-09';
     if (els.area) els.area.textContent = mission.def.area;
     if (els.mission) els.mission.textContent = `${mission.def.num} ${mission.def.name}`;
     if (els.timer) els.timer.textContent = fmtTime(mission.timeLeft);
@@ -295,26 +282,36 @@ export function createHud() {
     if (els.vspeed) els.vspeed.textContent = `${vsMs >= 0 ? '+' : ''}${vsMs.toFixed(1)} m/s`;
     if (els.compass) drawCompass(els.compass.getContext('2d'), hdg);
 
-    // Waypoint and distance to it (the current ring, then the runway).
     const ring = world ? world.rings[mission.ringIndex] : null;
-    if (ring) {
-      const d = Math.hypot(plane.pos.x - ring.position.x, plane.pos.y - ring.position.y, plane.pos.z - ring.position.z);
-      if (els.waypoint) els.waypoint.textContent = `WAYPOINT ${mission.ringIndex + 1}/${world.rings.length} - NAV RING`;
+    const target = ring ? ring.position : world && world.runway ? world.runway.position : null;
+    let dhDeg = 0;
+    if (target) {
+      const d = Math.hypot(plane.pos.x - target.x, plane.pos.y - target.y, plane.pos.z - target.z);
       if (els.dist) els.dist.textContent = `${Math.round(d)} m`;
-      // NAV gauge: how well the nose points at the target.
-      const targetHdg = Math.atan2(-(ring.position.x - plane.pos.x), -(ring.position.z - plane.pos.z));
+      const targetHdg = Math.atan2(-(target.x - plane.pos.x), -(target.z - plane.pos.z));
       let dh = targetHdg - plane.heading;
       while (dh > Math.PI) dh -= Math.PI * 2;
       while (dh < -Math.PI) dh += Math.PI * 2;
-      setNeedle(els.gaugeNav, 0.5 + dh / Math.PI);
+      dhDeg = (dh * 180) / Math.PI;
+      setNeedle(els.gaugeNav, 0.5 - dh / Math.PI);
+    }
+    const turn = Math.abs(dhDeg) < 10 ? 'ON COURSE' : dhDeg < 0 ? `▶ ${Math.round(-dhDeg)}° R` : `◀ ${Math.round(dhDeg)}° L`;
+    if (ring) {
+      if (els.waypoint) els.waypoint.textContent = `RING ${mission.ringIndex + 1}/${world.rings.length} - ${turn}`;
     } else if (world && world.runway) {
-      const d = Math.hypot(plane.pos.x - world.runway.position.x, plane.pos.y - world.runway.position.y, plane.pos.z - world.runway.position.z);
-      if (els.waypoint) els.waypoint.textContent = 'WAYPOINT - RUNWAY';
-      if (els.dist) els.dist.textContent = `${Math.round(d)} m`;
-      setNeedle(els.gaugeNav, 0.5);
+      if (els.waypoint) els.waypoint.textContent = `RUNWAY - LAND - ${turn}`;
     }
 
-    // Mission-progress dots.
+    if (mission.ringsPassed < lastRings || mission.beaconsRestored < lastBeacons) {
+      lastRings = mission.ringsPassed;
+      lastBeacons = mission.beaconsRestored;
+    } else if (mission.ringsPassed !== lastRings) {
+      const b = mission.beaconsRestored !== lastBeacons;
+      showMessage(`RING ${mission.ringsPassed}/${world ? world.rings.length : ''} CLEARED${b ? ' + BEACON' : ''} +${CFG.ringScore + (b ? CFG.beaconScore : 0)}`, 2.5);
+      lastRings = mission.ringsPassed;
+      lastBeacons = mission.beaconsRestored;
+    }
+
     if (els.progRings) {
       els.progRings.querySelectorAll('.prog-dot').forEach((dot, i) => {
         dot.classList.toggle('done', i < mission.ringsPassed);
@@ -328,37 +325,22 @@ export function createHud() {
       });
     }
 
-    // The five console gauges.
     setNeedle(els.gaugeEngine, plane.throttle);
     setNeedle(els.gaugeAlt, Math.min(1, altM / 500));
     setNeedle(els.gaugeFuel, plane.fuel / 100);
-    // RADIO: signal strength - strong near a restored beacon or a ring.
-    let radio = 0.4;
-    if (world) {
-      for (const b of world.beacons) {
-        if (b.restored) radio = Math.max(radio, 0.95);
-      }
-      if (ring) {
-        const d = Math.hypot(plane.pos.x - ring.position.x, plane.pos.y - ring.position.y, plane.pos.z - ring.position.z);
-        radio = Math.max(radio, 1 - d / 400);
-      }
-    }
-    setNeedle(els.gaugeRadio, radio);
-    // Engine indicator lights: how many glow with throttle.
+    setNeedle(els.gaugeSpeed, spdKmh / 300);
     if (els.engLights) {
       const lit = Math.round(plane.throttle * 5);
       els.engLights.querySelectorAll('.eng-dot').forEach((dot, i) => {
         dot.classList.toggle('lit', i < lit);
       });
     }
-    // Nav status lights: one per beacon, cyan when restored.
     if (els.navLights) {
       els.navLights.querySelectorAll('.nav-dot').forEach((dot, i) => {
         const b = world && world.beacons[i];
         dot.classList.toggle('restored', !!(b && b.restored));
       });
     }
-    // Gear and landing lamps answer the flight state.
     if (els.gearLight) {
       const down = plane.onGround || plane.speed < 32;
       els.gearLight.textContent = down ? 'DOWN' : 'UP';
@@ -369,10 +351,8 @@ export function createHud() {
       els.landLight.textContent = landed ? 'OK' : plane.onGround ? 'ROLL' : '-';
       els.landLight.classList.toggle('on', landed);
     }
-    // Radar.
     if (els.radar) drawRadar(els.radar.getContext('2d'), plane, mission, world);
 
-    // Artificial horizon: the strip moves with pitch and rolls with bank.
     if (els.horizon) {
       els.horizon.style.transform = `translateY(${(-pitchDeg * 2.2).toFixed(1)}px) rotate(${(-rollDeg).toFixed(1)}deg)`;
     }
@@ -380,14 +360,14 @@ export function createHud() {
       els.needle.style.transform = `rotate(${(-rollDeg).toFixed(1)}deg)`;
     }
 
-    // Warnings, highest priority first.
+    const clearance = plane.pos.y - terrainHeight(plane.pos.x, plane.pos.z);
     let warn = '';
     if (plane.crashed) warn = 'CRASHED - press R';
     else if (plane.stalled) warn = 'STALL - nose down, throttle up';
     else if (Math.max(Math.abs(plane.pos.x), Math.abs(plane.pos.z)) > 950) warn = 'TURN BACK - EDGE OF THE VALLEY';
     else if (plane.fuel <= 0) warn = 'OUT OF FUEL';
     else if (plane.fuel < 20) warn = 'LOW FUEL';
-    else if (plane.pos.y < 40 && !plane.onGround) warn = 'PULL UP';
+    else if (clearance < 25 && !plane.onGround) warn = `PULL UP - ${Math.max(0, Math.round(clearance))} m`;
     if (els.warn) {
       els.warn.textContent = warn;
       els.warn.style.visibility = warn ? 'visible' : 'hidden';
