@@ -410,52 +410,173 @@ function buildRiver(scene) {
 function buildTrees(scene) {
   const group = new THREE.Group();
   const rng = mulberry32(55);
-  const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6b4a2f });
-  const leafMat = new THREE.MeshLambertMaterial({ color: 0x3f7a44 });
-  const leafMat2 = new THREE.MeshLambertMaterial({ color: 0x5d9c52 });
-  const broadMat = new THREE.MeshLambertMaterial({ color: 0x6aa84f });
-  const trunkGeo = new THREE.CylinderGeometry(0.35, 0.5, 3, 6);
-  const leafGeo = new THREE.ConeGeometry(2.6, 7, 7);
-  const broadGeo = new THREE.SphereGeometry(3.4, 10, 8);
-  const bushGeo = new THREE.SphereGeometry(2.2, 8, 6);
-  for (let i = 0; i < 120; i++) {
-    const x = range(rng, -900, 900);
-    const z = range(rng, -900, 1000);
-    const h = terrainHeight(x, z);
-    if (h > 60) continue;
-    if (Math.abs(x - riverX(z)) < 24) continue;
-    if (Math.hypot(x - 40, z + 760) < 130) continue;
-    if (Math.hypot(x + 480, z - 520) < 100) continue;
-    const tree = new THREE.Group();
-    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-    trunk.position.y = 1.5;
-    tree.add(trunk);
-
-    if (rng() < 0.55) {
-      const leaf = new THREE.Mesh(leafGeo, rng() < 0.5 ? leafMat : leafMat2);
-      leaf.position.y = 6;
-      tree.add(leaf);
-    } else {
-      const canopy = new THREE.Mesh(broadGeo, broadMat);
-      canopy.position.y = 5.2;
-      canopy.scale.y = 0.8;
-      tree.add(canopy);
-    }
-    const s = range(rng, 0.8, 1.7);
-    tree.scale.set(s, s, s);
-    tree.position.set(x, h, z);
-    tree.rotation.y = rng() * Math.PI;
-    group.add(tree);
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const trunkGeo = new THREE.CylinderGeometry(0.32, 0.5, 1, 6);
+  const coneGeo = new THREE.ConeGeometry(1, 1, 7);
+  const blobGeo = new THREE.SphereGeometry(1, 10, 8);
+  const tuftGeo = new THREE.ConeGeometry(0.45, 1, 5);
+  const pineGreens = [0x2f6b3a, 0x357a40, 0x2a5f33, 0x3f7a44, 0x2e6b34];
+  const broadGreens = [0x5d9c52, 0x6aa84f, 0x7fb35a, 0x4f8a48];
+  const bushGreens = [0x4a6b35, 0x556b32, 0x3f5c2e, 0x5d7a3a];
+  const grassGreens = [0x7fae4e, 0x8fbf5a, 0x6fae5e, 0x9cbf5a];
+  const trunkBrowns = [0x6b4a2f, 0x5d3f28, 0x7a5540, 0x4f3a26];
+  // Ring ground spots, all missions: keep a clear patch under each ring.
+  const ringSpots = [
+    [riverX(650), 650], [riverX(350), 350], [-430, 470], [-620, 0], [40, -600],
+    [riverX(500), 500], [-620, 480], [-620, 200], [-620, -100], [-620, -420],
+    [riverX(600), 600], [-300, 350], [-620, 100], [-200, -250], [300, -450],
+    [riverX(700), 700], [riverX(300), 300], [-500, -100], [-200, -500],
+    [300, -700], [700, -800], [600, -800], [300, -600], [-100, -500], [-400, -300],
+  ];
+  function clearOf(x, z) {
+    if (Math.abs(x - riverX(z)) < 22) return false;
+    if (Math.hypot(x - 40, z + 760) < 160) return false;
+    if (Math.abs(x - 40) < 110 && z > -830 && z < -270) return false;
+    if (Math.hypot(x + 480, z - 520) < 72) return false;
+    if (x > -770 && x < -470 && Math.abs(z) < 20) return false;
+    if (x > 260 && x < 400 && z > 280 && z < 470) return false;
+    if (x > -290 && x < -130 && z > -180 && z < -60) return false;
+    if (x > -640 && x < -480 && z > 660 && z < 790) return false;
+    for (const [rx, rz] of ringSpots) if (Math.hypot(x - rx, z - rz) < 25) return false;
+    return true;
   }
-
-  for (let i = 0; i < 44; i++) {
-    const z = range(rng, -1000, 1100);
-    const x = riverX(z) + (rng() < 0.5 ? -1 : 1) * range(rng, 26, 60);
+  // Forest cluster centres: small woods on the valley floor.
+  const centres = [];
+  let guard = 0;
+  while (centres.length < 10 && guard++ < 500) {
+    const x = range(rng, -950, 950), z = range(rng, -1000, 1050);
     const h = terrainHeight(x, z);
-    const bush = new THREE.Mesh(bushGeo, rng() < 0.5 ? leafMat : leafMat2);
-    bush.scale.set(1, 0.7, 1);
-    bush.position.set(x, h + 1, z);
-    group.add(bush);
+    if (h < 12 || h > 50 || !clearOf(x, z)) continue;
+    if (centres.some(([cx, cz]) => Math.hypot(x - cx, z - cz) < 200)) continue;
+    centres.push([x, z]);
+  }
+  function spot() {
+    let x, z;
+    if (rng() < 0.55 && centres.length) {
+      const c = centres[Math.floor(rng() * centres.length)];
+      const a = rng() * Math.PI * 2, r = 25 + Math.sqrt(rng()) * 60;
+      x = c[0] + Math.cos(a) * r; z = c[1] + Math.sin(a) * r;
+    } else {
+      x = range(rng, -1000, 1000); z = range(rng, -1050, 1100);
+    }
+    const h = terrainHeight(x, z);
+    if (h > 78 || !clearOf(x, z)) return null;
+    const keep = h < 25 ? 1 : h < 45 ? 0.7 : h < 60 ? 0.45 : 0.2;
+    if (rng() > keep) return null;
+    return { x, z, h };
+  }
+  const pines = [], broads = [], bushes = [], tufts = [];
+  function fill(list, n, tries) {
+    for (let i = 0, got = 0; i < tries && got < n; i++) {
+      const s = spot();
+      if (!s) continue;
+      list.push({ x: s.x, z: s.z, h: s.h, sc: range(rng, 0.9, 1.6), rot: rng() * Math.PI * 2 });
+      got++;
+    }
+  }
+  fill(pines, 230, 1200);
+  fill(broads, 95, 600);
+  fill(bushes, 170, 900);
+  // River banks: trees and bushes hugging the water.
+  for (let i = 0; i < 400 && pines.length < 260; i++) {
+    const z = range(rng, -1000, 1100);
+    const x = riverX(z) + (rng() < 0.5 ? -1 : 1) * range(rng, 26, 70);
+    const h = terrainHeight(x, z);
+    if (h > 60 || !clearOf(x, z)) continue;
+    const t = { x, z, h, sc: range(rng, 0.9, 1.5), rot: rng() * Math.PI * 2 };
+    if (rng() < 0.55) pines.push(t); else if (rng() < 0.5) broads.push(t); else bushes.push(t);
+  }
+  // Village edge: a loose ring of broadleafs and bushes around the houses.
+  for (let i = 0; i < 160; i++) {
+    const a = rng() * Math.PI * 2, r = 78 + rng() * 62;
+    const x = -480 + Math.cos(a) * r, z = 520 + Math.sin(a) * r;
+    const h = terrainHeight(x, z);
+    if (h > 70 || !clearOf(x, z)) continue;
+    const t = { x, z, h, sc: range(rng, 0.9, 1.4), rot: rng() * Math.PI * 2 };
+    if (rng() < 0.6) broads.push(t); else bushes.push(t);
+  }
+  // Grass tufts: river banks and village meadows.
+  for (let i = 0; i < 700 && tufts.length < 200; i++) {
+    let x, z;
+    if (rng() < 0.6) {
+      const rz = range(rng, -1000, 1100);
+      x = riverX(rz) + (rng() < 0.5 ? -1 : 1) * range(rng, 24, 48); z = rz;
+    } else {
+      const a = rng() * Math.PI * 2, r = 75 + rng() * 85;
+      x = -480 + Math.cos(a) * r; z = 520 + Math.sin(a) * r;
+    }
+    const h = terrainHeight(x, z);
+    if (h > 65 || !clearOf(x, z)) continue;
+    tufts.push({ x, z, h, sc: range(rng, 0.8, 1.5), rot: rng() * Math.PI * 2 });
+  }
+  // Instance writer: each part is a local offset from the tree base,
+  // rotated by the tree quaternion so the whole tree leans as one.
+  const m4 = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0);
+  const q = new THREE.Quaternion(), qy = new THREE.Quaternion();
+  const pos = new THREE.Vector3(), scl = new THREE.Vector3();
+  const nrm = new THREE.Vector3(), off = new THREE.Vector3(), col = new THREE.Color();
+  function groundQuat(x, z, rotY) {
+    const e = 6;
+    const nx = (terrainHeight(x - e, z) - terrainHeight(x + e, z)) / (2 * e);
+    const nz = (terrainHeight(x, z - e) - terrainHeight(x, z + e)) / (2 * e);
+    nrm.set(nx, 1, nz).normalize();
+    const horiz = Math.hypot(nrm.x, nrm.z), maxT = 0.213;
+    if (horiz > maxT) { const k = maxT / horiz; nrm.x *= k; nrm.z *= k; nrm.normalize(); }
+    q.setFromUnitVectors(up, nrm);
+    qy.setFromAxisAngle(up, rotY);
+    return qy.multiply(q);
+  }
+  function part(mesh, i, t, qq, dx, dy, dz, sx, sy, sz, hex) {
+    off.set(dx, dy, dz).applyQuaternion(qq);
+    pos.set(t.x + off.x, t.h + off.y, t.z + off.z);
+    scl.set(sx, sy, sz);
+    m4.compose(pos, qq, scl);
+    mesh.setMatrixAt(i, m4);
+    col.setHex(hex);
+    col.offsetHSL((rng() - 0.5) * 0.02, (rng() - 0.5) * 0.08, (rng() - 0.5) * 0.06);
+    mesh.setColorAt(i, col);
+  }
+  function pickHex(arr) { return arr[Math.floor(rng() * arr.length)]; }
+  const nP = pines.length, nB = broads.length, nU = bushes.length, nG = tufts.length;
+  const trunkMesh = new THREE.InstancedMesh(trunkGeo, mat, nP + nB);
+  const coneMesh = new THREE.InstancedMesh(coneGeo, mat, nP * 3);
+  const blobMesh = new THREE.InstancedMesh(blobGeo, mat, nB * 3 + nU);
+  const grassMesh = new THREE.InstancedMesh(tuftGeo, mat, nG * 3);
+  let ti = 0, ci = 0, bi = 0, gi = 0;
+  for (const t of pines) {
+    const qq = groundQuat(t.x, t.z, t.rot);
+    const th = 3.5 * t.sc;
+    part(trunkMesh, ti++, t, qq, 0, th / 2, 0, t.sc, th, t.sc, pickHex(trunkBrowns));
+    const layers = [[2.7, 4.2, 2.6], [2.0, 3.6, 5.6], [1.35, 3.0, 8.2]];
+    for (let L = 0; L < 3; L++) {
+      const [r, hh, base] = layers[L];
+      part(coneMesh, ci++, t, qq, 0, (base + hh / 2) * t.sc, 0, r * t.sc, hh * t.sc, r * t.sc, pickHex(pineGreens));
+    }
+  }
+  for (const t of broads) {
+    const qq = groundQuat(t.x, t.z, t.rot);
+    const th = 3 * t.sc;
+    part(trunkMesh, ti++, t, qq, 0, th / 2, 0, t.sc, th, t.sc, pickHex(trunkBrowns));
+    part(blobMesh, bi++, t, qq, 0, 5.5 * t.sc, 0, 3.4 * t.sc, 2.7 * t.sc, 3.4 * t.sc, pickHex(broadGreens));
+    part(blobMesh, bi++, t, qq, 1.6 * t.sc, 6.5 * t.sc, 0.9 * t.sc, 2.1 * t.sc, 1.7 * t.sc, 2.1 * t.sc, pickHex(broadGreens));
+    part(blobMesh, bi++, t, qq, -1.5 * t.sc, 6.2 * t.sc, -1.0 * t.sc, 2.0 * t.sc, 1.6 * t.sc, 2.0 * t.sc, pickHex(broadGreens));
+  }
+  for (const t of bushes) {
+    const qq = groundQuat(t.x, t.z, t.rot);
+    part(blobMesh, bi++, t, qq, 0, 0.8 * t.sc, 0, 2.4 * t.sc, 1.4 * t.sc, 2.4 * t.sc, pickHex(bushGreens));
+  }
+  for (const t of tufts) {
+    const qq = groundQuat(t.x, t.z, t.rot);
+    for (let k = 0; k < 3; k++) {
+      const ox = (k - 1) * 0.35 * t.sc, oz = (k % 2 ? 0.2 : -0.15) * t.sc;
+      part(grassMesh, gi++, t, qq, ox, 0.55 * t.sc, oz, t.sc, 1.1 * t.sc, t.sc, pickHex(grassGreens));
+    }
+  }
+  for (const m of [trunkMesh, coneMesh, blobMesh, grassMesh]) {
+    m.castShadow = true;
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    group.add(m);
   }
   scene.add(group);
   return group;
