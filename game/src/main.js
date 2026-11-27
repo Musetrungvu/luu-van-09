@@ -138,7 +138,12 @@ function updateCamera(dt, t) {
 
     const dist = camMode === 'wide' ? CFG.wideDistance : CFG.chaseDistance;
     const height = camMode === 'wide' ? CFG.wideHeight : CFG.chaseHeight;
-    const side = camMode === 'wide' ? CFG.chaseSide * 1.4 : CFG.chaseSide;
+    // Flight camera: centred on the plane (side 0) so the aircraft is
+    // always in the middle of the frame. The side offset is kept only
+    // for the title/attract view and for wide mode, where the cinematic
+    // 3/4 angle is wanted. On the title the offset is negative, so the
+    // aircraft sits on the right, clear of the title text on the left.
+    const side = camMode === 'wide' ? CFG.chaseSide * 1.4 : (state === 'title' ? -CFG.chaseSide : 0);
 
     const speedPull = (planeState.speed / CFG.maxSpeed) * 3;
     const back = new THREE.Vector3().copy(fwd).multiplyScalar(-(dist + speedPull));
@@ -158,11 +163,15 @@ function updateCamera(dt, t) {
 
     const minY = terrainHeight(desired.x, desired.z) + 3;
     if (desired.y < minY) desired.y = minY;
-    camera.position.lerp(desired, 1 - Math.exp(-5 * dt));
+    // Tight tracking: the camera must keep up with the plane through a
+    // sustained bank, or the plane drifts out of frame mid-turn.
+    camera.position.lerp(desired, 1 - Math.exp(-12 * dt));
+    // Look at the plane itself (a few metres ahead), never at the ring.
+    // Pulling the view toward a far ring swings the camera off the
+    // aircraft and the plane leaves the screen - the ring is already
+    // shown by the HUD waypoint arrow, so the camera must not chase it.
     camTarget.copy(p).addScaledVector(fwd, CFG.chaseLookAhead);
-    const nextRing = world.rings[mission.ringIndex];
-    if (nextRing && !nextRing.passed) camTarget.lerp(nextRing.position, 0.1);
-    camLook.lerp(camTarget, 1 - Math.exp(-9 * dt));
+    camLook.lerp(camTarget, 1 - Math.exp(-14 * dt));
     camera.lookAt(camLook);
     camera.rotation.z += planeState.roll * CFG.camBankTilt;
   }
@@ -212,12 +221,16 @@ let prevTitleHeading = 0;
 function updateTitleFlight(dt) {
   titleT += dt * 0.04;
   const a = titleT;
-  const cx = 0;
-  const cz = -350;
-  const r = 220;
+  // Low hero pass over the village and its tree ring: close to the
+  // ground so the houses, trees and river read clearly, and the
+  // aircraft is big in the frame. The title text sits on the left,
+  // so the flight stays on the right side of the valley.
+  const cx = -380;
+  const cz = 420;
+  const r = 140;
   const x = cx + r * Math.cos(a);
   const z = cz + r * Math.sin(a);
-  const y = 230 + 10 * Math.sin(a * 2);
+  const y = terrainHeight(x, z) + 55;
   planeState.pos.set(x, y, z);
 
   const tx = -r * Math.sin(a);
@@ -517,7 +530,7 @@ if (muteBtn) muteBtn.addEventListener('click', () => audio.setMuted(!audio.isMut
 const mouseToggle = document.getElementById('mouse-heading');
 if (mouseToggle) mouseToggle.addEventListener('change', (e) => { input.state.mouseHeading = e.target.checked; });
 
-window.__lv09 = { planeState, mission, world, input };
+window.__lv09 = { planeState, mission, world, input, camera };
 
 if (shotMode) {
   applyShot();

@@ -97,14 +97,22 @@ export function stepFlight(p, input, dt, world, wind = 0) {
   // Crosswind pushes the plane sideways (mission 02).
   if (wind) p.pos.x += wind * dt;
 
-  // Soft world bounds: steer back toward the valley.
-  const r = Math.hypot(p.pos.x, p.pos.z);
-  if (r > 1250) {
-    const back = Math.atan2(-p.pos.x, -p.pos.z);
+  // Firm world bounds: the terrain is a 2600x2600 square, so its edge
+  // is max(|x|,|z|)=1300. The farthest ring sits at max(|x|,|z|)=800,
+  // so the boundary starts at 1050 (well beyond every ring) and steers
+  // the plane back hard enough to beat counter-steering. A circular
+  // r>1000 bound would block the far rings, so the square edge is used.
+  // Note the sign: the return heading is atan2(x, z) - the old code
+  // used atan2(-x, -z), which points AWAY from the valley, so the old
+  // bound did nothing when flying straight out (and that is why the
+  // plane could leave the map).
+  const m = Math.max(Math.abs(p.pos.x), Math.abs(p.pos.z));
+  if (m > 1050) {
+    const back = Math.atan2(p.pos.x, p.pos.z);
     let dh = back - p.heading;
     while (dh > Math.PI) dh -= Math.PI * 2;
     while (dh < -Math.PI) dh += Math.PI * 2;
-    p.heading += dh * 0.8 * dt;
+    p.heading += dh * 2.0 * dt;
   }
   // Ceiling.
   if (p.pos.y > 500) {

@@ -384,6 +384,7 @@ export function createHud() {
     let warn = '';
     if (plane.crashed) warn = 'CRASHED - press R';
     else if (plane.stalled) warn = 'STALL - nose down, throttle up';
+    else if (Math.max(Math.abs(plane.pos.x), Math.abs(plane.pos.z)) > 950) warn = 'TURN BACK - EDGE OF THE VALLEY';
     else if (plane.fuel <= 0) warn = 'OUT OF FUEL';
     else if (plane.fuel < 20) warn = 'LOW FUEL';
     else if (plane.pos.y < 40 && !plane.onGround) warn = 'PULL UP';

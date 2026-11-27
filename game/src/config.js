@@ -31,12 +31,12 @@ export const CFG = {
   landingGood: 250,
   timeBonusPerSec: 10,
 
-  chaseDistance: 22,
-  chaseHeight: 3.5,
+  chaseDistance: 11,
+  chaseHeight: 2.5,
   chaseSide: 10,
-  chaseLookAhead: 34,
-  wideDistance: 32,
-  wideHeight: 9,
+  chaseLookAhead: 5,
+  wideDistance: 22,
+  wideHeight: 3.5,
   camFov: 56,
   camBankTilt: 0.25,
 
